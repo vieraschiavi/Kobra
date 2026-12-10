@@ -1,31 +1,28 @@
 # © 2026 Martín Viera. Todos los derechos reservados.
 
 """
-MV Kobra AI · IA incluida del plan Pro (cliente del gateway del vendedor)
-=======================================================================
-El Pro se vende como "APIs de IA incluidas · no traés las tuyas". Hasta este
-módulo, el programa del cliente solo sabía usar claves propias
-(`kobra/llm.py`, Whisper en `kobra/voz.py` y `kobra/copiloto.py`): un cliente
-Pro sin claves tenía un producto sin IA.
+MV Kobra AI · IA del vendedor, solo por contrato (cliente del gateway)
+====================================================================
+La IA la pone cada cliente (decisión del dueño, 10/12/2026): conecta su
+propia cuenta —Claude, ChatGPT, Gemini o Grok— y elige el modelo en
+Configuración (`kobra/llm.py`). Así el consumo lo paga y lo regula él.
 
-Ahora, cuando no hay clave propia, esos tres caminos le piden el trabajo al
-backend del vendedor (`backend_venta/app.py`: `/gateway/llm` y
-`/gateway/transcribir`), autenticados con la licencia del cliente. El
-vendedor pone las claves, elige el modelo y mide el consumo.
+Este módulo es la excepción, APAGADA por defecto: si a un cliente puntual se
+le vende la IA puesta por el vendedor, se le emite a mano una licencia con la
+feature `apis_incluidas`, y entonces —solo cuando NO cargó clave propia— el
+programa le pide el trabajo al backend del vendedor (`backend_venta/app.py`:
+`/gateway/llm` y `/gateway/transcribir`). Ningún plan del catálogo la trae.
 
 Orden de preferencia (lo decide quien llama, no este módulo):
   1. la clave propia del cliente, si la cargó — su cuenta, su modelo;
-  2. este gateway, si la licencia incluye `apis_incluidas`;
+  2. este gateway, si su licencia trae `apis_incluidas` explícitamente;
   3. nada: el llamador degrada a plantillas como siempre.
 
 Qué hace falta para que esté disponible:
-  * una licencia activada (`kobra.edicion.CLAVE_TOKEN` en la configuración);
-  * que esa licencia traiga la feature `apis_incluidas` (Pro, Enterprise);
-  * la URL del gateway. Normalmente viene FIRMADA dentro de la licencia
-    (claim `gw`, lo pone el checkout cuando tiene `KOBRA_GATEWAY_URL`): el
-    instalador público se arma sin `edicion.json`, así que la licencia que el
-    cliente pega es lo único que seguro llega. Se puede pisar con
-    `KOBRA_GATEWAY_URL` en el entorno o `GATEWAY_URL` en la configuración.
+  * una licencia activada (`kobra.edicion.CLAVE_TOKEN` en la configuración)
+    que traiga `apis_incluidas` en sus features;
+  * la URL del gateway: firmada dentro de la licencia (claim `gw`), o
+    `KOBRA_GATEWAY_URL` en el entorno, o `GATEWAY_URL` en la configuración.
     Tiene que ser https —la licencia viaja como Bearer—; http solo contra
     localhost, para desarrollo.
 
@@ -83,24 +80,17 @@ def _token() -> str | None:
 
 
 def disponible() -> bool:
-    """¿Se puede usar la IA incluida? Chequeo barato y sin red."""
+    """¿Esta licencia trae la IA del vendedor? Chequeo barato y sin red.
+
+    Se exige la feature ESCRITA en la licencia: `kplan.permite` da True
+    también cuando no hay plan que aplicar (copia del dueño, repo), y eso no
+    puede prender un gasto que paga el vendedor."""
     if not url() or not _token():
         return False
     from kobra import plan as kplan
-    if kplan.permite("apis_incluidas"):
-        return True
-    # Licencias Pro/Enterprise emitidas antes de que el catálogo trajera
-    # `apis_incluidas`: el plan la incluye hoy, el servidor las acepta igual.
-    return _plan_la_incluye(_claims().get("plan"))
-
-
-def _plan_la_incluye(plan) -> bool:
-    try:
-        from backend_venta import licencias as klicencias
-    except Exception:
-        return False
-    cfg = klicencias.PLANES.get(plan) if isinstance(plan, str) else None
-    return bool(cfg) and "apis_incluidas" in cfg["features"]
+    feats = _claims().get("features")
+    return (isinstance(feats, list) and "apis_incluidas" in feats
+            and kplan.permite("apis_incluidas"))
 
 
 def _post(ruta: str, cuerpo: dict, timeout: int) -> dict:

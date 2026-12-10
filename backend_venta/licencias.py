@@ -118,18 +118,24 @@ PLANES = {
     # nunca vendió un tope para este plan.
     "starter":    {"cupo_mensual": None, "precio": 690.0, "dias": 365,
                    "features": [*_NUCLEO, "gobernanza", "dax"]},
-    # Pro y Enterprise llevan "apis_incluidas": el programa usa la IA (texto y
-    # transcripción) del gateway del vendedor con el token de la licencia, sin
-    # que el cliente traiga claves propias. Es lo que la landing vende como
-    # "Pro · Todo incluido" y hasta diciembre de 2026 no estaba conectado.
+    # La IA la pone cada cliente (decisión del dueño, 10/12/2026): conecta su
+    # propia cuenta —Claude, ChatGPT, Gemini o Grok— y elige el modelo en
+    # Configuración. Así el consumo de tokens lo paga y lo regula él, y la
+    # factura del vendedor no depende de cuánto use cada cliente.
+    #
+    # Ningún plan lleva "apis_incluidas" (la IA del gateway del vendedor,
+    # `/gateway/llm` y `/gateway/transcribir`). El circuito queda armado y
+    # APAGADO: solo se prende para un cliente puntual emitiéndole a mano una
+    # licencia con esa feature (`emitir_licencia(..., features=[...])`), si
+    # alguna vez se negocia y se cobra aparte.
     #
     # Ningún plan lleva "excedente" (decisión del dueño, 10/12/2026): no se
     # factura por gestión extra. Pro corta al llegar a sus 1.000 gestiones del
     # mes, igual que Básico a las 300; el que necesita más pasa a Enterprise.
     "pro":        {"cupo_mensual": 1000, "precio": 349.0, "dias": 30,
-                   "features": [*_NUCLEO, "apis_incluidas", "gobernanza"]},
+                   "features": [*_NUCLEO, "gobernanza"]},
     "enterprise": {"cupo_mensual": None, "precio": None,  "dias": 30,
-                   "features": [*_NUCLEO, "apis_incluidas", "white_label", "sso",
+                   "features": [*_NUCLEO, "white_label", "sso",
                                 "gobernanza", "dax", "automl"]},
 }
 

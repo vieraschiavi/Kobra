@@ -1,13 +1,24 @@
 """
-IA incluida del plan Pro: el gateway del vendedor (`/gateway/llm`,
+IA del vendedor por contrato: el gateway (`/gateway/llm`,
 `/gateway/transcribir`) y el cliente que lo usa (`kobra/gateway.py`, enchufado
 en `kobra/llm.py`, `kobra/voz.py` y `kobra/copiloto.py`).
 
-Por qué existe: la tarjeta del Pro promete "APIs de IA incluidas · no traés
-las tuyas", pero el programa del cliente solo sabía usar claves propias. Un
-Pro sin claves era un producto sin IA. Ninguna llamada sale a la red: se
-mockea `requests.post` en los dos lados.
+Regla del dueño (10/12/2026): la IA la pone cada cliente, con su cuenta, el
+proveedor y el modelo que elige. Ningún plan trae `apis_incluidas`; el
+gateway solo responde a una licencia emitida a mano con esa feature
+("contrato" en estos tests). Lo que se prueba acá es que esté APAGADO para
+todos los planes y que, cuando se prende por contrato, tenga sus frenos.
+Ninguna llamada sale a la red: se mockea `requests.post` en los dos lados.
 """
+
+CONTRATO = "contrato"   # Pro + `apis_incluidas`, emitida a mano
+
+
+def _emitir(licencias, sub, plan):
+    if plan == CONTRATO:
+        feats = [*licencias.PLANES["pro"]["features"], "apis_incluidas"]
+        return licencias.emitir_licencia(sub, "pro", features=feats)
+    return licencias.emitir_licencia(sub, plan)
 import base64
 import importlib
 
@@ -63,7 +74,7 @@ def servidor(tmp_path, monkeypatch):
     monkeypatch.setattr(app_mod.requests, "post", falso_post)
 
     def cabecera(plan):
-        tok = licencias.emitir_licencia(f"cli-{plan}", plan)
+        tok = _emitir(licencias, f"cli-{plan}", plan)
         return {"Authorization": f"Bearer {tok}"}
 
     return TestClient(app_mod.app), cabecera, llamadas, uso, app_mod
@@ -76,6 +87,19 @@ def test_basico_no_tiene_ia_incluida(servidor):
     assert not llamadas, "sin la feature no puede salir ni una llamada pagada por el vendedor"
 
 
+@pytest.mark.parametrize("plan", ["basico", "starter", "pro", "enterprise"])
+def test_ningun_plan_del_catalogo_usa_la_ia_del_vendedor(servidor, plan):
+    """La IA la pone cada cliente: ni el Pro ni el Enterprise prenden un
+    gasto que paga el vendedor."""
+    from backend_venta import licencias
+    assert "apis_incluidas" not in licencias.PLANES[plan]["features"]
+    client, cab, llamadas, _, _ = servidor
+    r = client.post("/gateway/llm", json={"prompt": "hola"}, headers=cab(plan))
+    assert r.status_code == 403
+    assert "tu propia" in r.json()["detail"]
+    assert not llamadas
+
+
 def test_starter_trae_sus_claves_y_no_usa_el_gateway(servidor):
     client, cab, _, _, _ = servidor
     r = client.post("/gateway/llm", json={"prompt": "hola"}, headers=cab("starter"))
@@ -85,22 +109,22 @@ def test_starter_trae_sus_claves_y_no_usa_el_gateway(servidor):
 def test_pro_genera_texto_con_la_clave_del_vendedor(servidor):
     client, cab, llamadas, uso, _ = servidor
     r = client.post("/gateway/llm", json={"prompt": "redactá", "system": "sos cobrador"},
-                    headers=cab("pro"))
+                    headers=cab(CONTRATO))
     assert r.status_code == 200, r.text
     assert r.json() == {"ok": True, "texto": "hola"}
     enviado = llamadas[0]["json"]
     assert enviado["system"] == "sos cobrador"
     assert llamadas[0]["headers"]["x-api-key"] == "clave-anthropic-de-prueba"
     # Se mide, pero NO como gestión: si no, cada redacción le comería el cupo.
-    assert uso.consumo_ia_mes("cli-pro")["tokens"] == 50
-    assert uso.gestiones_mes("cli-pro") == 0
+    assert uso.consumo_ia_mes("cli-contrato")["tokens"] == 50
+    assert uso.gestiones_mes("cli-contrato") == 0
 
 
 def test_el_modelo_y_el_techo_de_tokens_los_pone_el_servidor(servidor):
     client, cab, llamadas, _, _ = servidor
     r = client.post("/gateway/llm",
                     json={"prompt": "x", "max_tokens": 999999, "model": "el-mas-caro"},
-                    headers=cab("pro"))
+                    headers=cab(CONTRATO))
     assert r.status_code == 200
     enviado = llamadas[0]["json"]
     assert enviado["max_tokens"] == 1500
@@ -118,7 +142,7 @@ def test_el_modelo_y_el_techo_de_tokens_los_pone_el_servidor(servidor):
 ])
 def test_entradas_invalidas_no_llegan_al_proveedor(servidor, cuerpo, codigo):
     client, cab, llamadas, _, _ = servidor
-    r = client.post("/gateway/llm", json=cuerpo, headers=cab("pro"))
+    r = client.post("/gateway/llm", json=cuerpo, headers=cab(CONTRATO))
     assert r.status_code == codigo
     assert not llamadas
 
@@ -126,7 +150,7 @@ def test_entradas_invalidas_no_llegan_al_proveedor(servidor, cuerpo, codigo):
 def test_presupuesto_mensual_agotado_corta(servidor, monkeypatch):
     client, cab, llamadas, _, _ = servidor
     monkeypatch.setenv("KOBRA_GATEWAY_TOKENS_MES", "50")
-    h = cab("pro")
+    h = cab(CONTRATO)
     assert client.post("/gateway/llm", json={"prompt": "a"}, headers=h).status_code == 200
     r = client.post("/gateway/llm", json={"prompt": "b"}, headers=h)
     assert r.status_code == 429
@@ -136,13 +160,13 @@ def test_presupuesto_mensual_agotado_corta(servidor, monkeypatch):
 def test_sin_clave_en_el_servidor_503(servidor, monkeypatch):
     client, cab, _, _, _ = servidor
     monkeypatch.delenv("ANTHROPIC_API_KEY")
-    r = client.post("/gateway/llm", json={"prompt": "a"}, headers=cab("pro"))
+    r = client.post("/gateway/llm", json={"prompt": "a"}, headers=cab(CONTRATO))
     assert r.status_code == 503
 
 
 def test_ritmo_por_licencia(servidor):
     client, cab, _, _, app_mod = servidor
-    h = cab("pro")
+    h = cab(CONTRATO)
     codigos = [client.post("/gateway/llm", json={"prompt": "a"}, headers=h).status_code
                for _ in range(app_mod._ritmo_ia.permitidos + 1)]
     assert codigos[-1] == 429 and codigos[0] == 200
@@ -153,15 +177,15 @@ def test_transcribir_pro(servidor):
     audio = base64.b64encode(b"RIFF....WAVEfmt ").decode()
     r = client.post("/gateway/transcribir",
                     json={"audio_b64": audio, "nombre": "../../etc/passwd", "idioma": "es"},
-                    headers=cab("pro"))
+                    headers=cab(CONTRATO))
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["text"] == "pagaré el viernes" and d["segments"]
     nombre_enviado = llamadas[0]["files"]["file"][0]
     assert "/" not in nombre_enviado
     assert llamadas[0]["data"]["response_format"] == "verbose_json"
-    assert uso.consumo_ia_mes("cli-pro")["minutos_audio"] == 1.5
-    assert uso.gestiones_mes("cli-pro") == 0
+    assert uso.consumo_ia_mes("cli-contrato")["minutos_audio"] == 1.5
+    assert uso.gestiones_mes("cli-contrato") == 0
 
 
 @pytest.mark.parametrize("cuerpo,codigo", [
@@ -171,7 +195,7 @@ def test_transcribir_pro(servidor):
 ])
 def test_transcribir_entradas_invalidas(servidor, cuerpo, codigo):
     client, cab, llamadas, _, _ = servidor
-    r = client.post("/gateway/transcribir", json=cuerpo, headers=cab("pro"))
+    r = client.post("/gateway/transcribir", json=cuerpo, headers=cab(CONTRATO))
     assert r.status_code == codigo
     assert not llamadas
 
@@ -179,7 +203,7 @@ def test_transcribir_entradas_invalidas(servidor, cuerpo, codigo):
 def test_transcribir_minutos_agotados(servidor, monkeypatch):
     client, cab, _, _, _ = servidor
     monkeypatch.setenv("KOBRA_GATEWAY_MIN_AUDIO_MES", "1")
-    h = cab("pro")
+    h = cab(CONTRATO)
     audio = base64.b64encode(b"audio").decode()
     assert client.post("/gateway/transcribir", json={"audio_b64": audio}, headers=h).status_code == 200
     assert client.post("/gateway/transcribir", json={"audio_b64": audio}, headers=h).status_code == 429
@@ -213,7 +237,7 @@ def cliente(tmp_path, monkeypatch):
     def instalar(nombre_plan=None, url="https://gw.ejemplo.com"):
         if nombre_plan:
             from backend_venta import licencias
-            tok = licencias.emitir_licencia("cli", nombre_plan)
+            tok = _emitir(licencias, "cli", nombre_plan)
             kconfig.guardar_extra(edicion.CLAVE_TOKEN, tok)
         if url:
             kconfig.guardar_extra(gateway.CLAVE_URL, url)
@@ -247,13 +271,13 @@ def test_disponible_exige_licencia_con_la_feature(cliente):
     assert gateway.disponible() is False          # sin licencia
     gateway, _ = instalar("basico")
     assert gateway.disponible() is False          # licencia sin apis_incluidas
-    gateway, _ = instalar("pro")
+    gateway, _ = instalar(CONTRATO)
     assert gateway.disponible() is True
 
 
 def test_llm_cae_al_gateway_solo_sin_clave_propia(cliente):
     instalar, mp = cliente
-    gateway, llm = instalar("pro")
+    gateway, llm = instalar(CONTRATO)
     pedidos = []
 
     def falso_post(url, **kw):
@@ -276,7 +300,7 @@ def test_llm_cae_al_gateway_solo_sin_clave_propia(cliente):
 
 def test_la_clave_propia_manda_sobre_el_gateway(cliente):
     instalar, mp = cliente
-    gateway, llm = instalar("pro")
+    gateway, llm = instalar(CONTRATO)
     mp.setenv("ANTHROPIC_API_KEY", "clave-propia-del-cliente")
     urls = []
 
@@ -299,7 +323,7 @@ def test_basico_sin_claves_sigue_degradando_a_plantillas(cliente):
 
 def test_gateway_caido_devuelve_none_no_revienta(cliente):
     instalar, mp = cliente
-    gateway, llm = instalar("pro")
+    gateway, llm = instalar(CONTRATO)
     mp.setattr(gateway.requests, "post",
                lambda *a, **k: _Resp(False, {"detail": "presupuesto agotado"}, 429))
     assert llm.generar("hola") is None
@@ -309,7 +333,7 @@ def test_gateway_caido_devuelve_none_no_revienta(cliente):
 
 def test_whisper_del_copiloto_y_de_voz_usan_el_gateway(cliente, tmp_path):
     instalar, mp = cliente
-    gateway, _ = instalar("pro")
+    gateway, _ = instalar(CONTRATO)
     audio = tmp_path / "llamada.wav"
     audio.write_bytes(b"RIFF....WAVE")
     mp.setattr(gateway.requests, "post", lambda url, **kw: _Resp(True, {
@@ -326,21 +350,21 @@ def test_una_llamada_larga_entra_igual_que_con_clave_propia(servidor):
     esquema de una base mediana funcionan; el gateway no puede ser peor."""
     client, cab, llamadas, _, _ = servidor
     r = client.post("/gateway/llm", json={"prompt": "x" * 40_000, "system": "e" * 20_000},
-                    headers=cab("pro"))
+                    headers=cab(CONTRATO))
     assert r.status_code == 200
     assert len(llamadas) == 1
 
 
-def test_licencia_pro_vieja_sin_la_feature_igual_tiene_ia(servidor):
-    """Las licencias Pro emitidas antes traen la lista vieja de features: el
-    plan incluye la IA hoy, así que el servidor la acepta."""
-    client, _, llamadas, _, app_mod = servidor
+def test_licencia_pro_comun_no_llega_al_proveedor(servidor):
+    """Una licencia Pro (incluidas las viejas, con la lista anterior de
+    features) no consume la clave del vendedor."""
+    client, _, llamadas, _, _ = servidor
     from backend_venta import licencias
     vieja = licencias.emitir_licencia(
         "cli-viejo", "pro", features=["voz", "whatsapp", "copiloto", "erp", "excedente"])
     r = client.post("/gateway/llm", json={"prompt": "a"},
                     headers={"Authorization": f"Bearer {vieja}"})
-    assert r.status_code == 200 and len(llamadas) == 1
+    assert r.status_code == 403 and not llamadas
 
 
 def test_la_licencia_trae_firmada_la_url_del_gateway(cliente, monkeypatch):
@@ -350,7 +374,7 @@ def test_la_licencia_trae_firmada_la_url_del_gateway(cliente, monkeypatch):
     mp.setenv("KOBRA_GATEWAY_URL", "https://gw.vendedor.com/")
     from backend_venta import licencias
     assert "gw" not in licencias.validar_licencia(licencias.emitir_licencia("b", "basico"))
-    gateway, llm = instalar("pro", url=None)
+    gateway, llm = instalar(CONTRATO, url=None)
     mp.delenv("KOBRA_GATEWAY_URL")
     assert gateway.url() == "https://gw.vendedor.com"
     assert gateway.disponible() is True
@@ -359,12 +383,22 @@ def test_la_licencia_trae_firmada_la_url_del_gateway(cliente, monkeypatch):
 def test_la_url_de_la_licencia_tiene_que_ser_https(cliente, monkeypatch):
     instalar, mp = cliente
     mp.setenv("KOBRA_GATEWAY_URL", "http://gw.vendedor.com")
-    gateway, _ = instalar("pro", url=None)
+    gateway, _ = instalar(CONTRATO, url=None)
     mp.delenv("KOBRA_GATEWAY_URL")
     assert gateway.url() is None and gateway.disponible() is False
 
 
-def test_cliente_con_licencia_pro_vieja_usa_la_ia(cliente):
+def test_cliente_pro_sin_clave_no_usa_la_ia_del_vendedor(cliente):
+    """Pro sin clave propia: degrada a plantillas, no gasta del vendedor —
+    aunque tenga la URL del gateway a mano."""
+    instalar, _ = cliente
+    gateway, llm = instalar("pro")
+    assert gateway.disponible() is False
+    assert llm.disponible() is False
+    assert llm.generar("hola") is None
+
+
+def test_licencia_pro_vieja_tampoco_se_pasa_del_cupo(cliente):
     instalar, _ = cliente
     from backend_venta import licencias
     from kobra import config as kconfig
@@ -374,6 +408,16 @@ def test_cliente_con_licencia_pro_vieja_usa_la_ia(cliente):
     kconfig.guardar_extra(edicion.CLAVE_TOKEN, vieja)
     from kobra import plan as kplan
     importlib.reload(kplan)
-    assert gateway.disponible() is True
-    # Y la vieja tampoco se pasa del cupo: no hay excedente para nadie.
+    assert gateway.disponible() is False
     assert kplan.admite_excedente() is False
+
+
+def test_configuracion_muestra_la_clave_propia_no_el_gateway(cliente):
+    """La pantalla de Configuración dice "falta la key" mientras el cliente
+    no cargó la suya, aunque por contrato haya IA del vendedor."""
+    instalar, mp = cliente
+    _, llm = instalar(CONTRATO)
+    assert llm.disponible() is True
+    assert llm.clave_propia("anthropic") is False
+    mp.setenv("ANTHROPIC_API_KEY", "clave-propia-del-cliente")
+    assert llm.clave_propia("anthropic") is True

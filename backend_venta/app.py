@@ -18,7 +18,9 @@ inventar):
   - Publicar el instalador real en `KOBRA_INSTALADOR_PATH` (o adaptar
     `/descargar/{token}` a S3/Blob storage si se prefiere).
   - Cargar `OPENAI_API_KEY` para `/gateway/transcribir` (Whisper del Pro).
-  - `/gateway/llm` y `/gateway/transcribir` son la "IA incluida" del plan Pro:
+  - `/gateway/llm` y `/gateway/transcribir` (IA pagada por el vendedor) están
+    APAGADOS para todos los planes: la IA la pone cada cliente. Solo responden
+    a una licencia emitida a mano con la feature `apis_incluidas`. Si se usa:
     el programa del cliente los usa solo (kobra/gateway.py) cuando no cargó
     claves propias. Cargá `KOBRA_GATEWAY_URL` (la URL pública de este
     servicio, https) en el entorno del checkout (Vercel): viaja firmada dentro
@@ -184,7 +186,9 @@ async def gateway_claude(payload: dict, claims: dict = Depends(requerir_licencia
 # `kobra/gateway.py` cuando el cliente no cargó su propia clave.
 #
 # Tres frenos, porque la clave del proveedor es del VENDEDOR y la paga él:
-#   1. feature `apis_incluidas` en la licencia (Pro y Enterprise);
+#   1. feature `apis_incluidas` en la licencia. NINGÚN plan la trae (la IA
+#      la pone cada cliente, decisión del dueño 10/12/2026): solo una
+#      licencia emitida a mano para un contrato puntual prende esto;
 #   2. presupuesto mensual por licencia (tokens y minutos de audio), con
 #      techo configurable por variable de entorno;
 #   3. ritmo por licencia (no por IP: una licencia robada desde 50 IPs
@@ -223,11 +227,9 @@ def _entero_env(nombre: str, defecto: int) -> int:
 
 
 def _exigir_ia_incluida(claims: dict) -> None:
-    # La licencia o el catálogo vigente: una licencia Pro emitida antes de que
-    # el plan trajera `apis_incluidas` tiene que andar igual.
-    del_plan = licencias.PLANES.get(claims.get("plan"), {}).get("features", [])
-    if "apis_incluidas" not in claims.get("features", []) and "apis_incluidas" not in del_plan:
-        raise HTTPException(403, "el plan no incluye las APIs de IA (Pro o Enterprise)")
+    if "apis_incluidas" not in claims.get("features", []):
+        raise HTTPException(403, "esta licencia no incluye IA del vendedor: conectá tu propia "
+                                 "cuenta de IA en Configuración")
     try:
         _ritmo_ia.intentar(str(claims.get("sub")))
     except klimite.LimiteIntentos as e:

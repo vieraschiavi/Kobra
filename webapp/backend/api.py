@@ -2859,7 +2859,7 @@ def proveedor_ia_estado(u: Usuario = Depends(_admin_de_la_instalacion)):
     /actualizar_modelos para refrescarlo contra la API del proveedor)."""
     kconfig.aplicar()
     return {"proveedor": kllm.proveedor_activo(), "proveedores": list(kllm.PROVEEDORES),
-            "claves_configuradas": {p: kllm.disponible(proveedor=p) for p in kllm.PROVEEDORES},
+            "claves_configuradas": {p: kllm.clave_propia(p) for p in kllm.PROVEEDORES},
             "modelos": {p: {"activo": kllm.modelo_de(p),
                             "disponibles": kllm.modelos_disponibles(p),
                             "actualizado": kllm.fecha_actualizacion_modelos(p)}

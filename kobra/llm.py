@@ -31,11 +31,12 @@ criterio que `kobra.voz_tts.COSTO_POR_1000_CHARS_USD`); Claude usa
 "claude-sonnet-5", el mismo ya usado en el resto del producto. Todos son
 ajustables sin tocar código vía `establecer_modelo()`.
 
-IA incluida (plan Pro): si el cliente NO cargó clave propia, `disponible()` y
-`generar()` caen al gateway del vendedor (`kobra/gateway.py`) cuando la
-licencia trae `apis_incluidas`. La clave propia manda siempre: es su cuenta y
-su modelo. Si se pasa `api_key` explícita, no hay caída al gateway — quien
-pasó una clave quiso usar esa.
+La IA la pone cada cliente: su cuenta, su proveedor y su modelo. La única
+excepción es una licencia emitida a mano con `apis_incluidas` (IA del
+vendedor por contrato, `kobra/gateway.py`): solo entonces, y solo si el
+cliente NO cargó clave propia, `disponible()` y `generar()` caen a ese
+gateway. Si se pasa `api_key` explícita, no hay caída — quien pasó una clave
+quiso usar esa.
 """
 from __future__ import annotations
 
@@ -209,6 +210,15 @@ def _listar_xai(key: str, timeout: int) -> list[str]:
                      headers={"Authorization": f"Bearer {key}"}, timeout=timeout)
     r.raise_for_status()
     return [m["id"] for m in r.json().get("data", []) if m.get("id")]
+
+
+def clave_propia(proveedor: str) -> bool:
+    """¿El cliente cargó SU clave para este proveedor? Es lo que muestra
+    Configuración: `disponible()` puede dar True por otra vía (el gateway por
+    contrato) y la pantalla diría "clave configurada" sin que haya ninguna."""
+    if proveedor not in PROVEEDORES:
+        raise ValueError(f"proveedor desconocido: {proveedor!r} (válidos: {PROVEEDORES})")
+    return len(_clave(proveedor, None)) >= 10
 
 
 def disponible(proveedor: str | None = None, api_key: str | None = None) -> bool:

@@ -131,10 +131,11 @@ def test_basico_y_pro_no_son_el_mismo_producto(tmp_path, monkeypatch):
     assert basico["cupo"] == 300
     assert pro["cupo"] == 1000
     assert basico["cupo"] != pro["cupo"]
-    # Y no es solo el número: Pro trae la IA incluida (no hay que cargar
-    # claves propias) y gobernanza de datos; Básico, no.
-    assert pro["apis"] is True and basico["apis"] is False
+    # Y no es solo el número: Pro trae gobernanza de datos; Básico, no. La IA
+    # no los diferencia: en los dos la pone el cliente con su cuenta y el
+    # modelo que elige (ningún plan trae IA pagada por el vendedor).
     assert pro["gobernanza"] is True and basico["gobernanza"] is False
+    assert pro["apis"] is False and basico["apis"] is False
 
 
 def test_ningun_plan_caro_da_menos_que_uno_barato():

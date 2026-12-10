@@ -44,10 +44,12 @@ const PLANES = {
   // Sin tope a propósito: el consumo lo paga el cliente con sus propias APIs
   // (ver el comentario largo en backend_venta/licencias.py::PLANES).
   starter:    { cupo_mensual: null, dias: 365, features: [...NUCLEO, "gobernanza", "dax"] },
-  // "apis_incluidas": la IA va por el gateway del vendedor. Sin "excedente":
-  // ningún plan factura gestiones extra (ver backend_venta/licencias.py).
-  pro:        { cupo_mensual: 1000, dias: 30,  features: [...NUCLEO, "apis_incluidas", "gobernanza"] },
-  enterprise: { cupo_mensual: null, dias: 30,  features: [...NUCLEO, "apis_incluidas", "white_label", "sso", "gobernanza", "dax", "automl"] },
+  // La IA la pone cada cliente con su cuenta y el modelo que elige: ningún
+  // plan lleva "apis_incluidas" (la IA pagada por el vendedor). Sin
+  // "excedente": ningún plan factura gestiones extra. Ver
+  // backend_venta/licencias.py::PLANES.
+  pro:        { cupo_mensual: 1000, dias: 30,  features: [...NUCLEO, "gobernanza"] },
+  enterprise: { cupo_mensual: null, dias: 30,  features: [...NUCLEO, "white_label", "sso", "gobernanza", "dax", "automl"] },
 };
 
 // Módulos que se venden sueltos. Espejo de

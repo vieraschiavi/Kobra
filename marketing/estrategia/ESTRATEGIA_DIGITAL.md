@@ -28,7 +28,8 @@
 Ya corregido en la web (esta rama) y en los posts y mails v2. **Regla nueva:** antes de publicar una capacidad, que esté en el código.
 
 **2. Los cuatro puntos del pricing que no coincidían con el cobro: decididos y resueltos (10/12/2026).**
-- **Pro "APIs de IA incluidas": ahora funciona.** El backend del vendedor tiene `/gateway/llm` (redacción, copiloto, asistente, SQL) y `/gateway/transcribir` (Whisper), y el programa del cliente los usa solo cuando no cargó claves propias (`kobra/gateway.py`). Con freno por licencia: feature `apis_incluidas`, presupuesto mensual de tokens y minutos de audio, y ritmo por licencia. **Para que funcione en producción falta una cosa que solo podés hacer vos:** desplegar `backend_venta` con tus claves (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) y cargar en Vercel `KOBRA_GATEWAY_URL` con su URL https: viaja firmada dentro de cada licencia Pro, así sirve el mismo instalador de siempre. Hasta entonces, no vendas el Pro como "sin claves".
+- **La IA la pone cada cliente, a elección** (decisión del 10/12/2026, para que tu factura no dependa de cuánto use cada uno). En Configuración elige Claude, ChatGPT, Gemini o Grok, carga su clave, elige el modelo y actualiza la lista de modelos vigentes. El consumo lo paga directo a su proveedor, sin recargo tuyo. La web lo dice en la tarjeta del Pro y bajo los planes. La transcripción de audio (Whisper) usa una clave de OpenAI.
+  - El circuito de "IA puesta por vos" (`/gateway/llm`, `/gateway/transcribir`) quedó construido y **apagado para todos los planes**. Solo se prende para un cliente puntual emitiéndole a mano una licencia con `apis_incluidas`, con presupuesto mensual y ritmo por licencia. Sirve si algún día lo vendés aparte, con precio.
 - **Voz:** la voz neural (Polly vía Twilio) está lista, pero minutos y voz los cobra Twilio en la cuenta del cliente. La tarjeta ahora lo dice así, en vez de "incluida".
 - **Starter cobra el soporte:** la compra son US$690 de licencia + US$49 del primer mes; los meses siguientes se pagan con el botón "Pagá el mes de soporte" (US$49, 30 días). Ese pago no emite licencia: avisa al dueño y le manda el comprobante al cliente. Si usás links de pago en vez del Access Token, el de Starter tiene que ser por US$739 y hace falta uno nuevo para `soporte_starter`.
 - **"/mes" es un pago único por 30 días** (MercadoPago, sin débito automático). La FAQ lo dice así.
@@ -341,7 +342,7 @@ Detalle pieza por pieza en `calendario_90dias.csv`.
 | 13 | Plantilla Excel de antigüedad de saldos + DSO | Lead magnet | Media | 6 |
 | 14 | Plantilla de caso de estudio (problema → piloto → control → resultado) | Ventas | Media | 8 |
 | 16 | Módulo de piloto en Kobra: grupo de control aleatorio, exclusión en la campaña y reporte con intervalo de confianza | Producto | **Alta** | 3-6 |
-| 17 | ✅ Pricing web ↔ checkout alineado (Pro con IA incluida, US$49 de Starter, sin excedente). Falta desplegar el gateway con tus claves | Ventas | **Imprescindible antes de vender Pro** | 1-2 |
+| 17 | ✅ Pricing web ↔ checkout alineado (IA a elección del cliente, US$49 de Starter, sin excedente) | Ventas | **Imprescindible antes de vender Pro** | 1-2 |
 | 15 | Kit para socios (pitch de 1 página + condiciones de referido) | Alianzas | Baja | 7 |
 
 ---
