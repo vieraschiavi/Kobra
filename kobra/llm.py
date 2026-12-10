@@ -30,6 +30,12 @@ contra la documentación vigente del proveedor antes de vender — igual
 criterio que `kobra.voz_tts.COSTO_POR_1000_CHARS_USD`); Claude usa
 "claude-sonnet-5", el mismo ya usado en el resto del producto. Todos son
 ajustables sin tocar código vía `establecer_modelo()`.
+
+IA incluida (plan Pro): si el cliente NO cargó clave propia, `disponible()` y
+`generar()` caen al gateway del vendedor (`kobra/gateway.py`) cuando la
+licencia trae `apis_incluidas`. La clave propia manda siempre: es su cuenta y
+su modelo. Si se pasa `api_key` explícita, no hay caída al gateway — quien
+pasó una clave quiso usar esa.
 """
 from __future__ import annotations
 
@@ -210,7 +216,17 @@ def disponible(proveedor: str | None = None, api_key: str | None = None) -> bool
     proveedor activo — los llamadores la usan para decidir si degradar a
     plantillas/documentación cruda en vez de llamar a la IA."""
     proveedor = proveedor or proveedor_activo()
-    return len(_clave(proveedor, api_key)) >= 10
+    if len(_clave(proveedor, api_key)) >= 10:
+        return True
+    return api_key is None and _gateway_disponible()
+
+
+def _gateway_disponible() -> bool:
+    try:
+        from kobra import gateway as kgateway
+        return kgateway.disponible()
+    except Exception:
+        return False
 
 
 def generar(prompt: str, system: str | None = None, max_tokens: int = 600,
@@ -225,6 +241,10 @@ def generar(prompt: str, system: str | None = None, max_tokens: int = 600,
     """
     proveedor = proveedor or proveedor_activo()
     key = _clave(proveedor, api_key)
+    if len(key) < 10 and api_key is None and _gateway_disponible():
+        from kobra import gateway as kgateway
+        return kgateway.generar(prompt, system=system, max_tokens=max_tokens,
+                                timeout=timeout, lanzar=lanzar)
     if len(key) < 10:
         if lanzar:
             raise RuntimeError(

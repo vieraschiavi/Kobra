@@ -141,3 +141,31 @@ test("dos compras del mismo plan no producen la misma licencia", () => {
   const b = sign({ plan: "pro", pid: "2" }, CLAVE_PRUEBA);
   assert.notEqual(a, b);
 });
+
+// --- URL de la IA incluida, firmada en la licencia --------------------------
+
+function payloadDe(tok) {
+  return JSON.parse(Buffer.from(tok.split(".")[1], "base64url").toString("utf8"));
+}
+
+test("con KOBRA_GATEWAY_URL https, la licencia Pro trae la URL firmada", () => {
+  const antes = process.env.KOBRA_GATEWAY_URL;
+  process.env.KOBRA_GATEWAY_URL = "https://gw.vendedor.com/";
+  try {
+    assert.equal(payloadDe(sign({ plan: "pro", pid: "1" }, CLAVE_PRUEBA)).gw, "https://gw.vendedor.com");
+    // Básico no tiene IA incluida: no se le indica adónde pedirla.
+    assert.equal(payloadDe(sign({ plan: "basico", pid: "1" }, CLAVE_PRUEBA)).gw, undefined);
+  } finally {
+    if (antes === undefined) delete process.env.KOBRA_GATEWAY_URL; else process.env.KOBRA_GATEWAY_URL = antes;
+  }
+});
+
+test("una URL de gateway sin https no se firma (la licencia viaja como Bearer)", () => {
+  const antes = process.env.KOBRA_GATEWAY_URL;
+  process.env.KOBRA_GATEWAY_URL = "http://gw.vendedor.com";
+  try {
+    assert.equal(payloadDe(sign({ plan: "pro", pid: "1" }, CLAVE_PRUEBA)).gw, undefined);
+  } finally {
+    if (antes === undefined) delete process.env.KOBRA_GATEWAY_URL; else process.env.KOBRA_GATEWAY_URL = antes;
+  }
+});

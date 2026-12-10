@@ -14,11 +14,22 @@ const crypto = require("crypto");
 const { checkBotId } = require("botid/server");
 const { limitar, ipDe, permitir } = require("./_ratelimit");
 const { AVISOS_AL_DUENO, enviarUno } = require("./_aviso");
+const { SERVICIOS } = require("./_servicios");
 
 const PLANS = {
   basico:  { title: "MV Kobra AI · Básico (mensual)",    price: 99.0 },
   pro:     { title: "MV Kobra AI · Pro (todo incluido)", price: 349.0 },
   starter: { title: "MV Kobra AI · Starter (licencia)",  price: 690.0 },
+};
+
+// Ítems que se suman a la compra de un plan, en la misma preferencia. La
+// tarjeta de Starter dice "licencia + US$49/mes de soporte (el 1.º mes va con
+// la compra)", y el checkout cobraba solo los US$690. `price` de PLANS sigue
+// siendo la licencia (lo que la landing convierte y lo que cuida
+// test_precios_coherentes); el 1.er mes va acá. Los meses siguientes se pagan
+// con `soporte_starter` (ver _servicios.js).
+const EXTRAS = {
+  starter: [{ title: "MV Kobra AI · Soporte Starter (1.er mes)", price: SERVICIOS.soporte_starter.price }],
 };
 
 // Módulos que se venden sueltos, sobre cualquier plan. Van en un catálogo
@@ -31,7 +42,24 @@ const MODULOS = {
 };
 
 // Lo que se puede comprar: planes y módulos, con el mismo flujo de pago.
-const COMPRABLES = { ...PLANS, ...MODULOS };
+// Los servicios (soporte mensual) se cobran igual pero no emiten licencia.
+const COMPRABLES = { ...PLANS, ...MODULOS, ...SERVICIOS };
+
+/** Ítems de la preferencia: el producto y sus extras, cada uno en la moneda
+ *  de cobro. Total en USD para el aviso de intención. */
+function extrasDe(plan) {
+  return Object.prototype.hasOwnProperty.call(EXTRAS, plan) ? EXTRAS[plan] : [];
+}
+function itemsDe(plan, p) {
+  const todos = [{ title: p.title, price: p.price }].concat(extrasDe(plan));
+  return todos.map((i) => ({
+    title: i.title, quantity: 1, currency_id: CURRENCY,
+    unit_price: CURRENCY === "UYU" ? Math.round(i.price * TASA_UYU) : i.price,
+  }));
+}
+function totalUsd(plan, p) {
+  return extrasDe(plan).reduce((s, i) => s + i.price, p.price);
+}
 // La cuenta de cobro (collector) de Mercado Pago 1007782272006 es de Uruguay (site MLU),
 // que solo acepta preferencias en UYU: mandar "USD" hace que la API rechace la preferencia
 // (no llega init_point) y el checkout falla con "No se pudo iniciar el pago". Los precios en
@@ -106,7 +134,7 @@ async function avisarIntencion(req, plan, p, unitPrice, moneda) {
     "Alguien apretó COMPRAR en mvkobranzaia.com.\n\n" +
     "Producto: " + p.title + "\n" +
     "Plan:     " + plan + "\n" +
-    "Precio:   US$ " + p.price + "  (se cobra " + moneda + " " + unitPrice + ")\n" +
+    "Precio:   US$ " + totalUsd(plan, p) + "  (se cobra " + moneda + " " + unitPrice + ")\n" +
     "Cuándo:   " + cuando + " (hora de Montevideo)\n" +
     (pais ? "País:     " + pais + "\n" : "") +
     (ip ? "IP:       " + ip + "\n" : "") +
@@ -129,7 +157,7 @@ module.exports = async (req, res) => {
 
   const body = typeof req.body === "string" ? safeJson(req.body) : (req.body || {});
   const plan = String(body.plan || "").toLowerCase();
-  const p = COMPRABLES[plan];
+  const p = Object.prototype.hasOwnProperty.call(COMPRABLES, plan) ? COMPRABLES[plan] : null;
   if (!p) { res.status(400).json({ error: "plan_invalido" }); return; }
 
   const base = "https://" + (req.headers.host || "mvkobranzaia.com");
@@ -139,7 +167,8 @@ module.exports = async (req, res) => {
   // El precio ya convertido. Se calcula ACÁ y no adentro del `try` porque el
   // aviso de intención lo necesita, y el aviso tiene que salir aunque el pago
   // ni siquiera llegue a iniciarse (ver el comentario de avisarIntencion).
-  const unitPrice = CURRENCY === "UYU" ? Math.round(p.price * TASA_UYU) : p.price;
+  const items = itemsDe(plan, p);
+  const unitPrice = items.reduce((s, i) => s + i.unit_price, 0);
 
   // Antes de hablar con MercadoPago, a propósito: si MercadoPago rechaza o
   // está caído, ese es el caso que más importa saber. `await` con tope de
@@ -161,7 +190,7 @@ module.exports = async (req, res) => {
     // verify-payment.js sobre por qué esto es imprescindible, no opcional.
     const ref = crypto.randomBytes(16).toString("hex");
     const pref = {
-      items: [{ title: p.title, quantity: 1, unit_price: unitPrice, currency_id: CURRENCY }],
+      items: items,
       external_reference: ref,
       back_urls: {
         success: base + "/descarga?status=approved&plan=" + plan + "&ref=" + ref,

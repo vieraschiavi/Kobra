@@ -87,6 +87,13 @@ function copyLic(){
     var m=document.getElementById('licMsg'); if(m) m.textContent='✓ Copiada al portapapeles';
   });
 }
+// Pago de soporte mensual: no hay licencia ni instalador que bajar, el
+// cliente ya los tiene. Solo el comprobante.
+function showServicio(){
+  card.innerHTML='<h1>✓ ¡Pago de soporte recibido!</h1>'
+    +'<p>Tu soporte Starter queda cubierto por 30 días desde hoy. No tenés que activar nada: tu licencia sigue siendo la misma.</p>'
+    +'<div class="muted">Te llega el comprobante por mail. ¿Dudas? <a class="link" href="mailto:vieraschiavi@gmail.com">vieraschiavi@gmail.com</a></div>';
+}
 function showPending(){
   card.innerHTML='<h1>⏳ Pago pendiente</h1>'
     +'<p>Tu pago está siendo procesado por MercadoPago. En cuanto se acredite vas a poder descargar el programa. '
@@ -109,7 +116,8 @@ else {
   fetch('/api/verify-payment?payment_id='+encodeURIComponent(paymentId)+'&ref='+encodeURIComponent(ref))
     .then(function(r){return r.json();})
     .then(function(d){
-      if(d.approved){ showOk(d.plan, d.license); }
+      if(d.approved && d.servicio){ showServicio(); }
+      else if(d.approved){ showOk(d.plan, d.license); }
       else if(d.status==='pending' || d.status==='in_process'){ showPending(); }
       else { showFail(); }
     })

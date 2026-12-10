@@ -44,8 +44,10 @@ const PLANES = {
   // Sin tope a propósito: el consumo lo paga el cliente con sus propias APIs
   // (ver el comentario largo en backend_venta/licencias.py::PLANES).
   starter:    { cupo_mensual: null, dias: 365, features: [...NUCLEO, "gobernanza", "dax"] },
-  pro:        { cupo_mensual: 1000, dias: 30,  features: [...NUCLEO, "excedente", "gobernanza"] },
-  enterprise: { cupo_mensual: null, dias: 30,  features: [...NUCLEO, "excedente", "white_label", "sso", "gobernanza", "dax", "automl"] },
+  // "apis_incluidas": la IA va por el gateway del vendedor. Sin "excedente":
+  // ningún plan factura gestiones extra (ver backend_venta/licencias.py).
+  pro:        { cupo_mensual: 1000, dias: 30,  features: [...NUCLEO, "apis_incluidas", "gobernanza"] },
+  enterprise: { cupo_mensual: null, dias: 30,  features: [...NUCLEO, "apis_incluidas", "white_label", "sso", "gobernanza", "dax", "automl"] },
 };
 
 // Módulos que se venden sueltos. Espejo de
@@ -140,6 +142,14 @@ function sign(datos, secret) {
   // `pid` no va en el payload que valida PyJWT como claim estándar, pero se
   // conserva para poder rastrear qué pago originó cada licencia en soporte.
   if (datos.pid) payload.pid = String(datos.pid);
+  // Dónde pide la IA incluida (Pro/Enterprise) el programa del cliente. Va
+  // en la licencia porque es lo único que el cliente seguro tiene: el
+  // instalador público se arma sin `edicion.json`, así que no hay otro lugar
+  // donde viajar. Firmado, no se puede cambiar por otro host. Solo https.
+  const gw = String(process.env.KOBRA_GATEWAY_URL || "").trim().replace(/\/+$/, "");
+  if (/^https:\/\/[^\s/]+/.test(gw) && (payload.features || []).includes("apis_incluidas")) {
+    payload.gw = gw;
+  }
 
   // RS256 si hay clave privada; si no, el HS256 de siempre.
   //

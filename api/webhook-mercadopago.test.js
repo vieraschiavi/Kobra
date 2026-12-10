@@ -420,3 +420,75 @@ test("un refund NO emite una licencia nueva", async () => {
   assert.notEqual(r.body.license, true,
     "un pago devuelto no puede entregar producto");
 });
+
+// --- Soporte mensual: se cobra, no se licencia ------------------------------
+
+test("pago aprobado de soporte: NO emite licencia, avisa al dueño y manda comprobante", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.LICENSE_SECRET = CLAVE_LICENCIA_PRUEBA;
+  process.env.RESEND_API_KEY = "re_prueba";
+  const mails = [];
+  mockFetch(async (url, opts) => {
+    if (String(url).includes("resend")) { mails.push(JSON.parse(opts.body)); return { ok: true }; }
+    return { ok: true, json: async () => ({
+      status: "approved", metadata: { plan: "soporte_starter" },
+      payer: { email: "cliente@empresa.com" } }) };
+  });
+  const wh = require("./webhook-mercadopago");
+  const r = res();
+  await wh(req({ type: "payment", "data.id": "880" }), r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.license, false);
+  assert.equal(r.body.servicio, "soporte_starter");
+  assert.match(r.body.hasta, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(mails.length, 2, "un mail al dueño y otro al comprador");
+  assert.ok(mails.some((m) => String(m.to).includes("cliente@empresa.com")));
+  assert.ok(mails.every((m) => !/eyJ/.test(m.text)), "no tiene que viajar ninguna licencia");
+  assert.ok(mails.every((m) => m.text.includes("30 días")));
+});
+
+test("pago de soporte sin mail configurado: queda en el log, no se pierde", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  delete process.env.RESEND_API_KEY;
+  mockFetch(async () => ({ ok: true, json: async () => ({
+    status: "approved", metadata: { plan: "soporte_starter" }, payer: { email: "c@e.com" } }) }));
+  const wh = require("./webhook-mercadopago");
+  const r = res();
+  await wh(req({ type: "payment", "data.id": "881" }), r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.license, false);
+  assert.ok(erroresLogueados.some((l) => l.includes("881") && l.includes("soporte_starter")));
+});
+
+test("reintentos del aviso de soporte dicen la MISMA fecha de cobertura", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  delete process.env.RESEND_API_KEY;
+  mockFetch(async () => ({ ok: true, json: async () => ({
+    status: "approved", date_approved: "2026-12-10T15:00:00.000-03:00",
+    metadata: { plan: "soporte_starter" }, payer: { email: "c@e.com" } }) }));
+  const wh = require("./webhook-mercadopago");
+  const a = res(); const b = res();
+  await wh(req({ type: "payment", "data.id": "882" }), a);
+  await wh(req({ topic: "payment", id: "882" }), b);
+  assert.equal(a.body.hasta, "2027-01-09");
+  assert.equal(b.body.hasta, a.body.hasta);
+});
+
+test("contracargo de un pago de soporte: avisa sin hablar de una licencia que nunca existió", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.RESEND_API_KEY = "re_prueba";
+  const mails = [];
+  mockFetch(async (url, opts) => {
+    if (String(url).includes("resend")) { mails.push(JSON.parse(opts.body)); return { ok: true }; }
+    return { ok: true, json: async () => ({
+      status: "charged_back", transaction_amount: 1960,
+      metadata: { plan: "soporte_starter" }, payer: { email: "c@e.com" } }) };
+  });
+  const wh = require("./webhook-mercadopago");
+  const r = res();
+  await wh(req({ type: "payment", "data.id": "883" }), r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(mails.length, 1);
+  assert.match(mails[0].subject, /soporte/);
+  assert.ok(!/ya recibió licencia/.test(mails[0].text));
+});

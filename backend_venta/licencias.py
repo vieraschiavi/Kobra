@@ -82,6 +82,16 @@ MODULOS_VENTA = {
                   "nombre": "Proyectos"},
 }
 
+# Servicios que se cobran y NO emiten licencia. Hoy, el soporte mensual de
+# Starter: la tarjeta dice "licencia + US$49/mes de soporte" y la licencia de
+# Starter dura 365 días, así que pagar el mes de soporte no tiene que firmar
+# nada (sería regalar producto o pisar la licencia que el cliente ya tiene).
+# Espejo de api/_servicios.js.
+SERVICIOS_VENTA = {
+    "soporte_starter": {"precio": 49.0, "dias": 30,
+                        "nombre": "Soporte Starter (30 días)"},
+}
+
 # Capacidades del núcleo de cobranzas: van en todos los planes, incluido el
 # trial. Son lo que Kobra ya hacía antes de la suite.
 #
@@ -108,10 +118,18 @@ PLANES = {
     # nunca vendió un tope para este plan.
     "starter":    {"cupo_mensual": None, "precio": 690.0, "dias": 365,
                    "features": [*_NUCLEO, "gobernanza", "dax"]},
+    # Pro y Enterprise llevan "apis_incluidas": el programa usa la IA (texto y
+    # transcripción) del gateway del vendedor con el token de la licencia, sin
+    # que el cliente traiga claves propias. Es lo que la landing vende como
+    # "Pro · Todo incluido" y hasta diciembre de 2026 no estaba conectado.
+    #
+    # Ningún plan lleva "excedente" (decisión del dueño, 10/12/2026): no se
+    # factura por gestión extra. Pro corta al llegar a sus 1.000 gestiones del
+    # mes, igual que Básico a las 300; el que necesita más pasa a Enterprise.
     "pro":        {"cupo_mensual": 1000, "precio": 349.0, "dias": 30,
-                   "features": [*_NUCLEO, "excedente", "gobernanza"]},
+                   "features": [*_NUCLEO, "apis_incluidas", "gobernanza"]},
     "enterprise": {"cupo_mensual": None, "precio": None,  "dias": 30,
-                   "features": [*_NUCLEO, "excedente", "white_label", "sso",
+                   "features": [*_NUCLEO, "apis_incluidas", "white_label", "sso",
                                 "gobernanza", "dax", "automl"]},
 }
 
@@ -170,6 +188,11 @@ def emitir_licencia(cliente_id: str, plan: str, edicion: str = "venta",
         "cupo_mensual": cupo, "features": feats,
         "iat": ahora, "exp": ahora + dias_val * 24 * 3600,
     }
+    # URL de la IA incluida, firmada dentro de la licencia (ver kobra/gateway.py
+    # y el mismo bloque en api/_license.js).
+    gw = os.environ.get("KOBRA_GATEWAY_URL", "").strip().rstrip("/")
+    if gw.startswith("https://") and len(gw) > 8 and "apis_incluidas" in feats:
+        payload["gw"] = gw
     privada = os.environ.get("KOBRA_LICENSE_PRIVATE_KEY")
     if privada and secreto is None:
         # Camino de venta: firma asimétrica, verificable por cualquier copia

@@ -27,11 +27,12 @@
 
 Ya corregido en la web (esta rama) y en los posts y mails v2. **Regla nueva:** antes de publicar una capacidad, que esté en el código.
 
-**2. Cuatro puntos del pricing de la web no coinciden con el cobro. Hay que decidirlos antes de vender el Pro** (no los toqué porque son decisión comercial):
-- El Pro promete "APIs de IA incluidas · voz neural incluida", pero el gateway del vendedor no está conectado al programa del cliente (los endpoints de voz/Twilio/WhatsApp devuelven 501). El piloto de Fundadores es "Pro al precio del Básico": **si se vende el Pro, tiene que funcionar el Pro**.
-- Starter dice "+ US$49/mes soporte" y el checkout cobra solo los US$690.
-- "/mes" es un pago único por 30 días (MercadoPago, sin débito automático). La FAQ nueva ya lo dice así.
-- "Excedente por gestión" no tiene tarifa en ningún lado.
+**2. Los cuatro puntos del pricing que no coincidían con el cobro: decididos y resueltos (10/12/2026).**
+- **Pro "APIs de IA incluidas": ahora funciona.** El backend del vendedor tiene `/gateway/llm` (redacción, copiloto, asistente, SQL) y `/gateway/transcribir` (Whisper), y el programa del cliente los usa solo cuando no cargó claves propias (`kobra/gateway.py`). Con freno por licencia: feature `apis_incluidas`, presupuesto mensual de tokens y minutos de audio, y ritmo por licencia. **Para que funcione en producción falta una cosa que solo podés hacer vos:** desplegar `backend_venta` con tus claves (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) y cargar en Vercel `KOBRA_GATEWAY_URL` con su URL https: viaja firmada dentro de cada licencia Pro, así sirve el mismo instalador de siempre. Hasta entonces, no vendas el Pro como "sin claves".
+- **Voz:** la voz neural (Polly vía Twilio) está lista, pero minutos y voz los cobra Twilio en la cuenta del cliente. La tarjeta ahora lo dice así, en vez de "incluida".
+- **Starter cobra el soporte:** la compra son US$690 de licencia + US$49 del primer mes; los meses siguientes se pagan con el botón "Pagá el mes de soporte" (US$49, 30 días). Ese pago no emite licencia: avisa al dueño y le manda el comprobante al cliente. Si usás links de pago en vez del Access Token, el de Starter tiene que ser por US$739 y hace falta uno nuevo para `soporte_starter`.
+- **"/mes" es un pago único por 30 días** (MercadoPago, sin débito automático). La FAQ lo dice así.
+- **No hay excedente por gestión:** al llegar al cupo, el plan corta (Pro incluido). El que necesita más pasa a Enterprise.
 
 **3. La web dejó de perder leads y empezó a medir** (✅ hecho en esta rama, ver §1.1). Auditor de marketing de MV Cliente IA sobre mvkobranzaia.com: **45/100 hoy → 57/100 con esta rama** (SEO 80→100, técnica 60→100). Los 43 puntos que faltan son medición, píxel, redes y WhatsApp: dependen de datos que solo tenés vos y se cargan en un solo archivo (`landing/marketing-config.js`).
 
@@ -227,7 +228,7 @@ Herramienta para 2 y 3: Brevo o Resend (tenés Resend conectado en esta sesión;
 
 ### D. Web y SEO
 
-**D1. Arreglos rápidos (semana 1, por orden de impacto).** ✅ Hechos en esta rama: 1 (lista para prender), 2, 4 (listos para prender), 5, 6, 7, 8 (FAQ; la tarifa del excedente sigue sin definir) y 9 (listos para prender). Falta 3 (email de dominio) y cargar los datos en `landing/marketing-config.js`:
+**D1. Arreglos rápidos (semana 1, por orden de impacto).** ✅ Hechos en esta rama: 1 (lista para prender), 2, 4 (listos para prender), 5, 6, 7, 8 (FAQ; sin excedente por gestión, decidido) y 9 (listos para prender). Falta 3 (email de dominio) y cargar los datos en `landing/marketing-config.js`:
 1. GA4 + Google Search Console + LinkedIn Insight Tag (+ Microsoft Clarity, gratis, para ver grabaciones de sesión). Eventos: `pedir_demo`, `click_whatsapp`, `calculadora_uso`, `click_plan_{nombre}`.
 2. Formularios reales (Tally o Formspree, o un endpoint propio en Vercel) que caigan en el CRM o en una planilla, más aviso por email.
 3. Email de dominio (`hola@…`, `martin@…`) en lugar del Gmail.
@@ -340,7 +341,7 @@ Detalle pieza por pieza en `calendario_90dias.csv`.
 | 13 | Plantilla Excel de antigüedad de saldos + DSO | Lead magnet | Media | 6 |
 | 14 | Plantilla de caso de estudio (problema → piloto → control → resultado) | Ventas | Media | 8 |
 | 16 | Módulo de piloto en Kobra: grupo de control aleatorio, exclusión en la campaña y reporte con intervalo de confianza | Producto | **Alta** | 3-6 |
-| 17 | Alinear pricing web ↔ checkout (Pro con APIs, US$49 de Starter, excedente) | Ventas | **Imprescindible antes de vender Pro** | 1-2 |
+| 17 | ✅ Pricing web ↔ checkout alineado (Pro con IA incluida, US$49 de Starter, sin excedente). Falta desplegar el gateway con tus claves | Ventas | **Imprescindible antes de vender Pro** | 1-2 |
 | 15 | Kit para socios (pitch de 1 página + condiciones de referido) | Alianzas | Baja | 7 |
 
 ---
