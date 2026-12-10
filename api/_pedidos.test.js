@@ -165,3 +165,19 @@ test("una lista chica no se poda", () => {
   const pocos = [{ id: "a" }, { id: "b" }];
   assert.deepEqual(p.podar(pocos), pocos);
 });
+
+test("origen y programa se guardan solo si vienen con algo", async () => {
+  const p = cargar(true);
+  const ec = edgeConfigFalso();
+  try {
+    await p.guardar({ ...PEDIDO, origen: "linkedin/dm", programa: "fundadores" });
+    await p.guardar({ ...PEDIDO, origen: "", programa: "" });
+    const [con, sin] = await p.listar();
+    assert.equal(con.origen, "linkedin/dm");
+    assert.equal(con.programa, "fundadores");
+    assert.ok(!("origen" in sin) && !("programa" in sin),
+      "un pedido directo gastó bytes en claves vacías");
+  } finally {
+    ec.restaurar();
+  }
+});

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MV Kobra AI · mapa del sitio. Se sirve en /sitemap.xml por un rewrite de
+     vercel.json. Las tres variantes de idioma se declaran entre sí (hreflang),
+     igual que los <link rel="alternate"> del <head> de la landing. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://mvkobranzaia.com/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://mvkobranzaia.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://mvkobranzaia.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mvkobranzaia.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mvkobranzaia.com/"/>
+  </url>
+  <url>
+    <loc>https://mvkobranzaia.com/pt/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://mvkobranzaia.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://mvkobranzaia.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mvkobranzaia.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mvkobranzaia.com/"/>
+  </url>
+  <url>
+    <loc>https://mvkobranzaia.com/en/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://mvkobranzaia.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://mvkobranzaia.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mvkobranzaia.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mvkobranzaia.com/"/>
+  </url>
+  <url>
+    <loc>https://mvkobranzaia.com/pedir-demo</loc>
+    <lastmod>2026-12-10</lastmod>
+  </url>
+</urlset>
