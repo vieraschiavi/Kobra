@@ -39,3 +39,7 @@ electron/
 # Los archivos siguen en el repo (privado) porque la demo 1:1 se hace con
 # ellos. Lo que cambia es que dejan de servirse en internet.
 dashboard_estatico
+
+# Material comercial (estrategia, búsquedas, tracker): no es parte del sitio.
+# Sin esto, Vercel serviría marketing/ por su ruta real.
+marketing/

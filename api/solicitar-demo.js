@@ -16,7 +16,42 @@ const { limitar } = require("./_ratelimit");
 const pedidos = require("./_pedidos");
 
 const DESTINO = "vieraschiavi@gmail.com";
-const MAX = { nombre: 120, empresa: 120, pais: 60, email: 160, mensaje: 1500 };
+const MAX = { nombre: 120, empresa: 120, pais: 60, email: 160, mensaje: 1500,
+              asunto: 140, telefono: 40, pagina: 120 };
+
+// Qué pide el visitante. El formulario de contacto de la home abría el cliente
+// de correo (`mailto:`): quien no tiene uno configurado —casi todo el que usa
+// Gmail en el navegador— no mandaba nada, y del que sí mandaba no quedaba
+// registro. Ahora los tres formularios del sitio pasan por acá.
+//   demo       → /pedir-demo (empresa y país obligatorios)
+//   fundadores → la postulación al Programa Clientes Fundadores (ídem)
+//   consulta   → el buzón de la home (alcanza con nombre, mail y la pregunta)
+const TIPOS = {
+  demo:       { obligatorios: ["nombre", "email", "empresa", "pais"], titulo: "Demo" },
+  fundadores: { obligatorios: ["nombre", "email", "empresa", "pais"], titulo: "Fundadores" },
+  consulta:   { obligatorios: ["nombre", "email", "mensaje"], titulo: "Consulta" },
+};
+
+// Atribución: de qué campaña vino el lead. Sin esto, el tablero semanal de la
+// estrategia comercial no puede decir qué canal trae demos — y el sitio no
+// tiene otra analítica. Solo las cinco claves UTM estándar, cortas y con un
+// alfabeto chico: viajan a un mail y a un almacén de pocos KB.
+const CLAVES_UTM = ["source", "medium", "campaign", "content", "term"];
+
+function utmLimpia(v) {
+  if (!v || typeof v !== "object") return {};
+  const out = {};
+  for (const k of CLAVES_UTM) {
+    const x = typeof v[k] === "string" ? v[k].replace(/[^A-Za-z0-9._\-+]/g, "").slice(0, 80) : "";
+    if (x) out[k] = x;
+  }
+  return out;
+}
+
+/** "linkedin/dm/fundadores-2027q1" — la etiqueta corta que se guarda y se lee. */
+function etiquetaOrigen(utm) {
+  return [utm.source, utm.medium, utm.campaign].filter(Boolean).join("/") || "directo";
+}
 
 function remitente() {
   return process.env.RESEND_FROM || "MV Kobra AI <onboarding@resend.dev>";
@@ -57,15 +92,25 @@ module.exports = async function handler(req, res) {
   if (!limitar(req, res, "solicitar-demo", 5, 3600)) return;
 
   const b = req.body && typeof req.body === "object" ? req.body : {};
+  const tipo = Object.prototype.hasOwnProperty.call(TIPOS, b.tipo) ? b.tipo : "demo";
+  const utm = utmLimpia(b.utm);
   const datos = {
+    tipo,
     nombre: campo(b.nombre, MAX.nombre),
     email: campo(b.email, MAX.email),
     empresa: campo(b.empresa, MAX.empresa),
     pais: campo(b.pais, MAX.pais),
+    // El mensaje es lo único de varias líneas: se le sacan los saltos de
+    // línea igual, porque viaja en el cuerpo del mail y no en el asunto, pero
+    // `campo` es la misma limpieza para todo y un párrafo de corrido se lee bien.
     mensaje: campo(b.mensaje, MAX.mensaje),
+    asunto: campo(b.asunto, MAX.asunto),
+    telefono: campo(b.telefono, MAX.telefono),
+    pagina: campo(b.pagina, MAX.pagina),
+    origen: etiquetaOrigen(utm),
   };
 
-  const faltan = ["nombre", "email", "empresa", "pais"].filter((k) => !datos[k]);
+  const faltan = TIPOS[tipo].obligatorios.filter((k) => !datos[k]);
   if (faltan.length) {
     res.status(400).json({ error: "faltan_campos", campos: faltan });
     return;
@@ -100,15 +145,31 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  const fila = (etiqueta, valor) => (valor ? `${etiqueta} ${valor}\n` : "");
+  const encabezado = {
+    demo: "Pedido de demo de MV Kobra AI",
+    fundadores: "Postulación al Programa Clientes Fundadores de MV Kobra AI",
+    consulta: "Consulta desde la web de MV Kobra AI",
+  }[tipo];
   const cuerpo =
-    "Pedido de demo de MV Kobra AI\n\n" +
-    `Nombre:  ${datos.nombre}\n` +
-    `Empresa: ${datos.empresa}\n` +
-    `País:    ${datos.pais}\n` +
-    `Mail:    ${datos.email}\n\n` +
+    encabezado + "\n\n" +
+    fila("Nombre: ", datos.nombre) +
+    fila("Empresa:", datos.empresa) +
+    fila("País:   ", datos.pais) +
+    fila("Mail:   ", datos.email) +
+    fila("Tel.:   ", datos.telefono) +
+    fila("Asunto: ", datos.asunto) + "\n" +
     (datos.mensaje ? `Mensaje:\n${datos.mensaje}\n\n` : "") +
+    `Origen:  ${datos.origen}` +
+    (utm.content ? ` · pieza ${utm.content}` : "") +
+    (utm.term ? ` · término ${utm.term}` : "") + "\n" +
+    fila("Página: ", datos.pagina) + "\n" +
     (id ? `Id del pedido: ${id}\n\n` : "") +
-    "Respondé a este mail para coordinar el 1:1.";
+    (tipo === "consulta" ? "Respondé a este mail para contestarle."
+                         : "Respondé a este mail para coordinar el 1:1.");
+  const asunto = tipo === "consulta"
+    ? `Consulta · ${datos.asunto || "sin asunto"} · ${datos.nombre}`
+    : `${TIPOS[tipo].titulo} · ${datos.empresa} (${datos.pais}) · ${datos.nombre}`;
 
   try {
     const r = await fetch("https://api.resend.com/emails", {
@@ -121,7 +182,7 @@ module.exports = async function handler(req, res) {
         // `reply_to` con el mail del prospecto: contestás desde tu casilla y
         // le llega a él, sin copiar y pegar la dirección.
         reply_to: datos.email,
-        subject: `Demo · ${datos.empresa} (${datos.pais}) · ${datos.nombre}`,
+        subject: asunto,
         text: cuerpo,
       }),
     });
@@ -146,3 +207,5 @@ module.exports = async function handler(req, res) {
 module.exports.campo = campo;
 module.exports.pareceMail = pareceMail;
 module.exports.DESTINO = DESTINO;
+module.exports.utmLimpia = utmLimpia;
+module.exports.etiquetaOrigen = etiquetaOrigen;

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Las páginas públicas, con sus variantes de idioma (hreflang). Antes no
+     había sitemap: /pt/ y /en/ solo se descubrían si alguien las enlazaba. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://mvkobranzaia.com/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://mvkobranzaia.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://mvkobranzaia.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mvkobranzaia.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mvkobranzaia.com/"/>
+  </url>
+  <url>
+    <loc>https://mvkobranzaia.com/pt/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://mvkobranzaia.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://mvkobranzaia.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mvkobranzaia.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mvkobranzaia.com/"/>
+  </url>
+  <url>
+    <loc>https://mvkobranzaia.com/en/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://mvkobranzaia.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://mvkobranzaia.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mvkobranzaia.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mvkobranzaia.com/"/>
+  </url>
+  <url>
+    <loc>https://mvkobranzaia.com/pedir-demo</loc>
+  </url>
+</urlset>
