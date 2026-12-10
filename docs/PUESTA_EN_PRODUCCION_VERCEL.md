@@ -168,7 +168,58 @@ configurar, el comprador recibe igual su URL de pago. Está fijado con tests.
 
 ---
 
-## 7. Lo que este documento no cubre
+## 7. Captación: analítica, atribución y buscadores
+
+Vender sin saber de dónde vienen los prospectos es repartir el esfuerzo a
+ciegas. El sitio trae cuatro piezas para eso, y solo la primera necesita que
+hagas algo en el panel.
+
+**1. Encendé Web Analytics.** En Vercel: proyecto → **Analytics** → **Enable**,
+y redesplegá. Las páginas públicas ya cargan `/_vercel/insights/script.js`.
+Mientras no lo actives, ese script da 404 y nadie lo nota. Funciona sin
+cookies y sin identificar al visitante, así que no hace falta un banner de
+consentimiento. En Hobby cuenta visitas, páginas, referentes y países, y eso
+alcanza. Los eventos personalizados son de Pro y no se usan: la conversión se
+mide de otra forma (punto 2).
+
+**2. Cada lead llega firmado con su campaña.** `landing/atribucion.js` guarda
+los `utm_*` con los que entró el visitante (o el sitio que lo mandó) durante 90
+días. El pedido de demo y el buzón de contacto los adjuntan. En el mail aparece
+una línea `Origen: linkedin / dm / fundadores-2027q1 / li-dm1`. En el registro
+de Edge Config queda como `origen`. Para que funcione, **cada link que publiques
+tiene que llevar sus UTM** (convención en la estrategia digital):
+
+```
+https://mvkobranzaia.com/?utm_source=linkedin&utm_medium=organic&utm_campaign=fundadores-2027q1&utm_content=li-post-03
+```
+
+Los links internos del sitio no llevan UTM: pisarían la campaña real.
+
+**3. Buzón de contacto real.** `api/contacto.js` manda la consulta al mail del
+dueño, con `reply_to` del visitante. Usa la misma `RESEND_API_KEY` que el resto.
+Sin ella, o con Resend caído, el formulario abre el `mailto:` de antes con el
+mensaje armado. Tiene freno de 5 por hora por IP y un campo trampa para bots.
+
+**4. Buscadores.** `/robots.txt` y `/sitemap.xml` se sirven desde `landing/`
+por rewrites de `vercel.json`. La landing lleva datos estructurados (JSON-LD)
+con los precios de `backend_venta/licencias.py`, y un test los compara. Una
+vez publicado:
+
+1. En [Google Search Console](https://search.google.com/search-console) agregá
+   la propiedad de dominio `mvkobranzaia.com` (verificación por registro DNS
+   TXT, en el DNS de Vercel).
+2. En **Sitemaps**, enviá `https://mvkobranzaia.com/sitemap.xml`.
+3. Pasá la home por la
+   [prueba de resultados enriquecidos](https://search.google.com/test/rich-results)
+   para confirmar que Google lee el JSON-LD.
+
+El píxel de LinkedIn (Insight Tag) **no** está instalado a propósito. Carga un
+script de otro dominio, así que hay que abrir la CSP y sumar un aviso de
+cookies. Se suma recién cuando arranque publicidad paga con retargeting.
+
+---
+
+## 8. Lo que este documento no cubre
 
 - **El servicio de tiempo real** (`realtime/server.py`) no vive en Vercel: es
   un proceso propio, y solo hace falta si vas a usar voz con Twilio. Ver

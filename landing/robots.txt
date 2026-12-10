@@ -1,0 +1,9 @@
+# MV Kobra AI · reglas para buscadores.
+# Se sirve en /robots.txt por un rewrite de vercel.json. Lo verifica
+# tests/test_captacion_web.py.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /monitor
+
+Sitemap: https://mvkobranzaia.com/sitemap.xml
