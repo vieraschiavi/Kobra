@@ -39,3 +39,9 @@ electron/
 # Los archivos siguen en el repo (privado) porque la demo 1:1 se hace con
 # ellos. Lo que cambia es que dejan de servirse en internet.
 dashboard_estatico
+
+# Los tests de Node no se publican. Vercel convierte en función serverless
+# cada `.js` de api/ que no empiece con `_`, así que sin esta línea cada test
+# era un endpoint público y contaba para el tope de 12 funciones del plan
+# Hobby. Corren en CI con `npm test`. Lo fija tests/test_vercel_funciones.py.
+api/*.test.js
