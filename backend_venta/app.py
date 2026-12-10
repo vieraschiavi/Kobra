@@ -17,6 +17,14 @@ inventar):
     servidor (nunca en el repo).
   - Publicar el instalador real en `KOBRA_INSTALADOR_PATH` (o adaptar
     `/descargar/{token}` a S3/Blob storage si se prefiere).
+  - Cargar `OPENAI_API_KEY` para `/gateway/transcribir` (Whisper del Pro).
+  - `/gateway/llm` y `/gateway/transcribir` (IA pagada por el vendedor) están
+    APAGADOS para todos los planes: la IA la pone cada cliente. Solo responden
+    a una licencia emitida a mano con la feature `apis_incluidas`. Si se usa:
+    el programa del cliente los usa solo (kobra/gateway.py) cuando no cargó
+    claves propias. Cargá `KOBRA_GATEWAY_URL` (la URL pública de este
+    servicio, https) en el entorno del checkout (Vercel): viaja firmada dentro
+    de cada licencia Pro/Enterprise y el programa la lee de ahí.
   - `/gateway/tts`, `/gateway/twilio` y `/gateway/whatsapp` quedan como
     endpoints con el circuito de licencia+cupo+medición ya armado, pero SIN
     proveedor real conectado todavía (devuelven 501) — conectar Twilio/TTS/
@@ -27,6 +35,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from datetime import datetime, timedelta, timezone
 
 import requests
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -164,6 +173,169 @@ async def gateway_claude(payload: dict, claims: dict = Depends(requerir_licencia
             raise
         except Exception as e:
             raise HTTPException(500, f"error llamando a Claude: {e}") from e
+
+
+# ---------------------------------------------------------------------------
+# 2b) IA incluida del plan Pro: texto (LLM) y transcripción (Whisper)
+#
+# El Pro se vende como "APIs de IA incluidas · no traés las tuyas". Hasta acá
+# eso no existía: el programa del cliente solo sabía usar claves propias, y el
+# único endpoint del gateway (`/gateway/claude`) servía un prompt fijo del
+# copiloto. Estos dos son genéricos —los mismos que usa `kobra/llm.py` y el
+# Whisper de `kobra/voz.py`/`kobra/copiloto.py`— y los llama
+# `kobra/gateway.py` cuando el cliente no cargó su propia clave.
+#
+# Tres frenos, porque la clave del proveedor es del VENDEDOR y la paga él:
+#   1. feature `apis_incluidas` en la licencia. NINGÚN plan la trae (la IA
+#      la pone cada cliente, decisión del dueño 10/12/2026): solo una
+#      licencia emitida a mano para un contrato puntual prende esto;
+#   2. presupuesto mensual por licencia (tokens y minutos de audio), con
+#      techo configurable por variable de entorno;
+#   3. ritmo por licencia (no por IP: una licencia robada desde 50 IPs
+#      sigue siendo una sola licencia).
+# El modelo lo elige el servidor, nunca el cliente: si lo eligiera el
+# cliente, un Pro de US$349 podría pedir el modelo más caro del catálogo.
+#
+# Handlers `def` (no `async def`) a propósito: `requests` es bloqueante y una
+# transcripción tarda hasta 3 minutos; FastAPI corre los `def` en su pool de
+# threads, así que no congelan el webhook de pagos ni a los demás clientes.
+# Y el lock por cliente NO se toma alrededor de la llamada al proveedor (con
+# 180 s adentro, el segundo pedido de la misma licencia moría a los 10 s con
+# un 500): el presupuesto se controla antes y se registra después. Pedidos
+# concurrentes pueden pasarse un poco del tope; el ritmo por licencia acota
+# cuánto.
+#
+# Topes de largo generosos: con clave propia, una llamada de 20 minutos o el
+# esquema de una base mediana funcionan; el gateway no puede ser peor. Lo que
+# cuida el costo es el presupuesto de tokens, no el largo de un pedido.
+# ---------------------------------------------------------------------------
+_LLM_MAX_PROMPT = 120_000
+_LLM_MAX_SYSTEM = 60_000
+_LLM_MAX_TOKENS = 1500
+_AUDIO_MAX_BYTES = 25 * 1024 * 1024          # límite de la API de Whisper
+_COSTO_TOK_IN_USD = 1.0 / 1_000_000          # referencia (modelo chico); estimación
+_COSTO_TOK_OUT_USD = 5.0 / 1_000_000
+_COSTO_MIN_AUDIO_USD = 0.006
+_ritmo_ia = klimite.Limitador(permitidos=30, ventana_seg=60)
+
+
+def _entero_env(nombre: str, defecto: int) -> int:
+    try:
+        return max(int(os.environ.get(nombre, defecto)), 0)
+    except ValueError:
+        return defecto
+
+
+def _exigir_ia_incluida(claims: dict) -> None:
+    if "apis_incluidas" not in claims.get("features", []):
+        raise HTTPException(403, "esta licencia no incluye IA del vendedor: conectá tu propia "
+                                 "cuenta de IA en Configuración")
+    try:
+        _ritmo_ia.intentar(str(claims.get("sub")))
+    except klimite.LimiteIntentos as e:
+        raise HTTPException(429, f"demasiados pedidos de IA; reintentar en {e.espera_seg} s") from e
+
+
+@app.post("/gateway/llm")
+def gateway_llm(payload: dict, claims: dict = Depends(requerir_licencia)):
+    _exigir_ia_incluida(claims)
+    prompt = payload.get("prompt")
+    system = payload.get("system")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise HTTPException(400, "falta 'prompt'")
+    if system is not None and not isinstance(system, str):
+        raise HTTPException(400, "'system' tiene que ser texto")
+    if len(prompt) > _LLM_MAX_PROMPT or len(system or "") > _LLM_MAX_SYSTEM:
+        raise HTTPException(413, "prompt o system demasiado largos")
+    try:
+        max_tokens = int(payload.get("max_tokens") or 600)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "'max_tokens' tiene que ser un número") from None
+    max_tokens = min(max(max_tokens, 1), _LLM_MAX_TOKENS)
+
+    key = os.environ.get("ANTHROPIC_API_KEY") or kconfig.leer_extra("ANTHROPIC_API_KEY")
+    if not key:
+        raise HTTPException(503, "ANTHROPIC_API_KEY no configurada en el servidor del gateway")
+    modelo = os.environ.get("KOBRA_GATEWAY_MODELO") or "claude-haiku-4-5"
+    tope = _entero_env("KOBRA_GATEWAY_TOKENS_MES", 3_000_000)
+
+    if uso.consumo_ia_mes(claims["sub"])["tokens"] >= tope:
+        raise HTTPException(429, "se usó todo el presupuesto mensual de IA incluida de esta licencia")
+    cuerpo = {"model": modelo, "max_tokens": max_tokens,
+              "messages": [{"role": "user", "content": prompt}]}
+    if system:
+        cuerpo["system"] = system
+    try:
+        r = requests.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={"x-api-key": key, "anthropic-version": "2023-06-01",
+                     "content-type": "application/json"},
+            json=cuerpo, timeout=60)
+        data = r.json()
+    except Exception as e:
+        raise HTTPException(502, f"no se pudo llamar al proveedor de IA: {type(e).__name__}") from e
+    if not r.ok:
+        raise HTTPException(502, (data.get("error") or {}).get("message", "error del proveedor de IA"))
+    usage = data.get("usage") or {}
+    tin, tout = int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))
+    uso.registrar_uso(claims["sub"], canal="llm", tok_in=tin, tok_out=tout,
+                      costo_est=tin * _COSTO_TOK_IN_USD + tout * _COSTO_TOK_OUT_USD)
+    bloques = [b.get("text", "") for b in (data.get("content") or []) if b.get("type") == "text"]
+    return {"ok": True, "texto": "".join(bloques).strip()}
+
+
+@app.post("/gateway/transcribir")
+def gateway_transcribir(payload: dict, claims: dict = Depends(requerir_licencia)):
+    import base64
+    import binascii
+    import re as _re
+
+    _exigir_ia_incluida(claims)
+    idioma = str(payload.get("idioma") or "es").lower()
+    if not _re.fullmatch(r"[a-z]{2}", idioma):
+        raise HTTPException(400, "'idioma' tiene que ser un código de 2 letras")
+    nombre = _re.sub(r"[^A-Za-z0-9._-]", "_", str(payload.get("nombre") or "audio.wav"))[-80:]
+    crudo = payload.get("audio_b64")
+    if not isinstance(crudo, str) or not crudo:
+        raise HTTPException(400, "falta 'audio_b64'")
+    if len(crudo) > (_AUDIO_MAX_BYTES * 4) // 3 + 8:
+        raise HTTPException(413, "audio demasiado grande (máx. 25 MB)")
+    try:
+        audio = base64.b64decode(crudo, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(400, "'audio_b64' no es base64 válido") from None
+    if not audio or len(audio) > _AUDIO_MAX_BYTES:
+        raise HTTPException(413, "audio vacío o demasiado grande (máx. 25 MB)")
+
+    key = os.environ.get("OPENAI_API_KEY") or kconfig.leer_extra("OPENAI_API_KEY")
+    if not key:
+        raise HTTPException(503, "OPENAI_API_KEY no configurada en el servidor del gateway")
+    tope_min = _entero_env("KOBRA_GATEWAY_MIN_AUDIO_MES", 1500)
+
+    # El tope se mira antes de llamar y el archivo se mide en bytes, no en
+    # duración: el último audio del mes puede pasarse del tope. Acotado a un
+    # archivo (25 MB) por licencia y por mes.
+    if uso.consumo_ia_mes(claims["sub"])["minutos_audio"] >= tope_min:
+        raise HTTPException(429, "se usaron todos los minutos de transcripción incluidos este mes")
+    try:
+        r = requests.post(
+            "https://api.openai.com/v1/audio/transcriptions",
+            headers={"Authorization": f"Bearer {key}"},
+            files={"file": (nombre, audio)},
+            data={"model": "whisper-1", "language": idioma,
+                  "response_format": "verbose_json",
+                  "timestamp_granularities[]": "segment"},
+            timeout=180)
+        data = r.json()
+    except Exception as e:
+        raise HTTPException(502, f"no se pudo llamar a Whisper: {type(e).__name__}") from e
+    if not r.ok:
+        raise HTTPException(502, (data.get("error") or {}).get("message", "error de Whisper"))
+    segundos = float(data.get("duration") or 0)
+    uso.registrar_uso(claims["sub"], canal="whisper", unidades=segundos,
+                      costo_est=segundos / 60.0 * _COSTO_MIN_AUDIO_USD)
+    return {"ok": True, "text": data.get("text", ""),
+            "segments": data.get("segments") or [], "duration": segundos}
 
 
 @app.post("/gateway/tts")
@@ -342,6 +514,18 @@ async def webhook_mercadopago(payload: dict):
         emitir = lambda: licencias.emitir_licencia(cliente_id, plan)  # noqa: E731
     elif plan in licencias.MODULOS_VENTA:
         emitir = lambda: licencias.emitir_modulo(cliente_id, plan)    # noqa: E731
+    elif plan in licencias.SERVICIOS_VENTA:
+        # Soporte mensual: se registra quién pagó y hasta cuándo está
+        # cubierto. No se firma ninguna licencia. Idempotente como el resto:
+        # MercadoPago reintenta el aviso.
+        if _ya_procesado(payment_id):
+            return {"ok": True, "licencia": False, "servicio": plan, "repetido": True}
+        dias = licencias.SERVICIOS_VENTA[plan]["dias"]
+        hasta = (datetime.now(timezone.utc) + timedelta(days=dias)).date().isoformat()
+        _marcar_procesado(payment_id)
+        kauditoria.registrar("pago_servicio", {"payment_id": payment_id, "servicio": plan,
+                                               "cliente": cliente_id, "hasta": hasta})
+        return {"ok": True, "licencia": False, "servicio": plan, "hasta": hasta}
     else:
         kauditoria.registrar("pago_sin_plan_licenciable",
                              {"payment_id": payment_id, "plan": plan,

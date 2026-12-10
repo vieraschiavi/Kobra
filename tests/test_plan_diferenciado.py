@@ -121,17 +121,21 @@ def test_basico_y_pro_no_son_el_mismo_producto(tmp_path, monkeypatch):
     módulo, y recargarlo devuelve el mismo objeto — comparar dos "instancias"
     al final leería las dos veces la última licencia activada.)"""
     kplan = _entorno(tmp_path / "b", monkeypatch, plan="basico")
-    basico = {**kplan.estado(), "excedente_ok": kplan.admite_excedente()}
+    basico = {**kplan.estado(), "apis": kplan.permite("apis_incluidas"),
+              "gobernanza": kplan.permite("gobernanza")}
 
     kplan = _entorno(tmp_path / "p", monkeypatch, plan="pro", sub="cliente-2")
-    pro = {**kplan.estado(), "excedente_ok": kplan.admite_excedente()}
+    pro = {**kplan.estado(), "apis": kplan.permite("apis_incluidas"),
+           "gobernanza": kplan.permite("gobernanza")}
 
     assert basico["cupo"] == 300
     assert pro["cupo"] == 1000
     assert basico["cupo"] != pro["cupo"]
-    # Y no es solo el número: Pro no se corta al llegar al tope, Básico sí.
-    assert pro["excedente_ok"] is True
-    assert basico["excedente_ok"] is False
+    # Y no es solo el número: Pro trae gobernanza de datos; Básico, no. La IA
+    # no los diferencia: en los dos la pone el cliente con su cuenta y el
+    # modelo que elige (ningún plan trae IA pagada por el vendedor).
+    assert pro["gobernanza"] is True and basico["gobernanza"] is False
+    assert pro["apis"] is False and basico["apis"] is False
 
 
 def test_ningun_plan_caro_da_menos_que_uno_barato():
@@ -215,16 +219,20 @@ def test_verificar_cupo_no_consume(tmp_path, monkeypatch):
         kplan.verificar_cupo()
 
 
-def test_pro_se_pasa_del_cupo_y_no_se_le_corta(tmp_path, monkeypatch):
-    """Pro incluye "excedente": paga lo que se pase, no se le apaga el
-    producto en la mitad del mes."""
+def test_ningun_plan_factura_gestiones_extra(tmp_path, monkeypatch):
+    """Decisión del dueño (10/12/2026): no hay excedente por gestión. Antes
+    Pro se pasaba del cupo y lo extra "se facturaba" — con una tarifa que no
+    existía en ningún lado. Ahora Pro corta al llegar a su cupo, igual que
+    Básico; el que necesita más pasa a Enterprise."""
+    from backend_venta import licencias as klicencias
+    for plan, cfg in klicencias.PLANES.items():
+        assert "excedente" not in cfg["features"], plan
     kplan = _entorno(tmp_path, monkeypatch, plan="pro", cupo=2)
-    for _ in range(5):
-        kplan.registrar_gestion()               # ninguna levanta
-    st = kplan.estado()
-    assert st["usado"] == 5
-    assert st["excedente"] == 3
-    assert st["bloqueado"] is False
+    assert kplan.admite_excedente() is False
+    kplan.registrar_gestion()
+    kplan.registrar_gestion()
+    with pytest.raises(kplan.CupoAgotado):
+        kplan.verificar_cupo()
 
 
 # --- Contabilidad honesta ---------------------------------------------------

@@ -292,7 +292,14 @@ def whisper_disponible() -> bool:
     sin red — para decidir si vale la pena procesar el audio (diarizar es caro
     y sin transcripción no sirve para evaluar la calidad)."""
     import os
-    return len(os.getenv("OPENAI_API_KEY", "")) >= 10
+    if len(os.getenv("OPENAI_API_KEY", "")) >= 10:
+        return True
+    # Sin clave propia: la IA incluida del Pro (gateway del vendedor).
+    try:
+        from kobra import gateway as kgateway
+        return kgateway.disponible()
+    except Exception:
+        return False
 
 
 def preparar_liviano(path_in: str, path_out: str, sr_objetivo: int = 16000) -> str:
@@ -416,7 +423,13 @@ def _whisper_segmentos(path: str, idioma: str = "es"):
     import os
     key = os.getenv("OPENAI_API_KEY", "")
     if len(key) < 10:
-        return None
+        # Sin clave propia: la IA incluida del Pro, si la licencia la trae.
+        try:
+            from kobra import gateway as kgateway
+            r = kgateway.transcribir(path, idioma)
+        except Exception:
+            r = None
+        return r["segments"] if r else None
     try:
         import requests
         with open(path, "rb") as f:

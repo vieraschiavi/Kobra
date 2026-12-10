@@ -12,7 +12,7 @@
      descripción. La imagen se genera con `python3 -m marketing.generar_kit_social
      --publicar-og` y tiene que ser una URL ABSOLUTA: las relativas no las
      resuelve ningún scraper. -->
-<meta name="description" content="Plataforma de cobranzas con IA: predice qué deudores van a pagar, prioriza la cartera por valor esperado de recupero y negocia por voz y WhatsApp, con control de calidad de cada gestión.">
+<meta name="description" content="Cobranza con IA: prioriza a quién llamar por valor esperado de recupero, negocia por voz y WhatsApp y registra cada promesa. Para estudios y PyMEs.">
 <link rel="canonical" href="https://mvkobranzaia.com/">
 <!-- Variantes de idioma con URL propia (marketing/generar_paginas_idioma.py):
      un scraper social no ejecuta el selector ES/PT/EN de más abajo, así que
@@ -27,16 +27,24 @@
 <meta property="og:locale" content="es_UY">
 <meta property="og:url" content="https://mvkobranzaia.com/">
 <meta property="og:title" content="MV Kobra AI · Cobranzas Inteligentes">
-<meta property="og:description" content="Predicción de pago, agente negociador por voz y WhatsApp, y control de calidad de cada gestión. Demo con datos sintéticos.">
+<meta property="og:description" content="Prioriza a quién llamar por valor esperado de recupero, negocia por voz y WhatsApp y registra cada promesa. Demo con datos sintéticos.">
 <meta property="og:image" content="https://mvkobranzaia.com/landing/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tablero de MV Kobra AI con la cartera priorizada por probabilidad de pago">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MV Kobra AI · Cobranzas Inteligentes">
-<meta name="twitter:description" content="Predicción de pago, agente negociador por voz y WhatsApp, y control de calidad de cada gestión. Demo con datos sintéticos.">
+<meta name="twitter:description" content="Prioriza a quién llamar por valor esperado de recupero, negocia por voz y WhatsApp y registra cada promesa. Demo con datos sintéticos.">
 <meta name="twitter:image" content="https://mvkobranzaia.com/landing/og.png">
 <script src="/landing/botid-init.js" defer></script>
+<!-- Medición, atribución por UTM, WhatsApp y agenda: los datos los pone el
+     dueño en marketing-config.js; vacío = no se carga nada. -->
+<script src="/landing/marketing-config.js"></script>
+<script src="/landing/marketing.js" defer></script>
+<!-- Datos estructurados (organización, producto con precios y preguntas
+     frecuentes). Los escribe marketing/generar_paginas_idioma.py a partir
+     del FAQ visible de esta misma página: no editar a mano. -->
+<script type="application/ld+json" id="ld-json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://mvkobranzaia.com/#organizacion","name":"MV Kobra AI","url":"https://mvkobranzaia.com/","logo":"https://mvkobranzaia.com/landing/mv_icon.png","parentOrganization":{"@type":"Organization","name":"MV Software"}},{"@type":"SoftwareApplication","name":"MV Kobra AI","applicationCategory":"BusinessApplication","operatingSystem":"Windows, Web","url":"https://mvkobranzaia.com/","inLanguage":"es","description":"Cobranza con IA: prioriza a quién llamar por valor esperado de recupero, llama y negocia por voz y WhatsApp, y registra cada promesa.","publisher":{"@id":"https://mvkobranzaia.com/#organizacion"},"offers":[{"@type":"Offer","name":"Básico","price":"99","priceCurrency":"USD","url":"https://mvkobranzaia.com/#precios"},{"@type":"Offer","name":"Starter","price":"690","priceCurrency":"USD","url":"https://mvkobranzaia.com/#precios"},{"@type":"Offer","name":"Pro · Producto completo","price":"349","priceCurrency":"USD","url":"https://mvkobranzaia.com/#precios"},{"@type":"Offer","name":"Enterprise","price":"1500","priceCurrency":"USD","url":"https://mvkobranzaia.com/#precios"}]},{"@type":"FAQPage","inLanguage":"es","mainEntity":[{"@type":"Question","name":"¿Y si la IA trata mal a mis clientes?","acceptedAnswer":{"@type":"Answer","text":"Vos fijás el descuento máximo y las cuotas: el agente nunca ofrece más. En la campaña automática respeta la franja horaria, los feriados, los topes de frecuencia y la lista de No Contactar. Si el deudor pide hablar con una persona, cierra con cortesía y deja la gestión marcada para que la retome un gestor. Y antes de decidir podés ver la película: una llamada real con datos sintéticos, sin cortes."}},{"@type":"Question","name":"¿A quién llama primero?","acceptedAnswer":{"@type":"Answer","text":"A quien deja más plata esperada hoy: ordena la cartera por probabilidad de pago × saldo, neto del descuento que se le ofrecería, y antes que nada vuelve sobre las promesas vencidas sin pago. No llama por antigüedad ni por orden alfabético."}},{"@type":"Question","name":"¿Mis datos salen de mi empresa?","acceptedAnswer":{"@type":"Answer","text":"El análisis de la cartera, el scoring, la priorización y el registro corren en tu máquina, incluso sin internet. Las llamadas, el WhatsApp y la redacción con IA sí usan internet: la conversación pasa por Twilio y por el proveedor de IA que configures, con cuentas a tu nombre."}},{"@type":"Question","name":"¿Qué necesito para empezar?","acceptedAnswer":{"@type":"Answer","text":"Tu cartera en Excel, CSV o una consulta SQL, y una cuenta de Twilio a tu nombre para las llamadas (y WhatsApp Business si querés ese canal). Se instala en Windows, como carpeta portable sin permisos de administrador, o en la nube."}},{"@type":"Question","name":"¿Se conecta con mi central telefónica y con mi sistema?","acceptedAnswer":{"@type":"Answer","text":"El agente llama por Twilio. El copiloto escucha las llamadas de tus gestores en centrales con SIPREC (puente para Avaya incluido). Las gestiones se exportan a tu ERP en CSV, Excel, por API o por SQL (PostgreSQL, MySQL, SQL Server, SQLite), y los pagos del portal se imputan solos por webhook o API."}},{"@type":"Question","name":"¿Sirve fuera de Uruguay?","acceptedAnswer":{"@type":"Answer","text":"Sí: la plataforma está en español, portugués e inglés y los precios se muestran en tu moneda de referencia. La política de contacto viene configurada para Uruguay (franja horaria, feriados y topes) y se ajusta para tu país con tu asesor legal antes de salir a llamar."}},{"@type":"Question","name":"¿Cuánto cuesta y hay permanencia?","acceptedAnswer":{"@type":"Answer","text":"Desde US$99 por mes con 300 gestiones incluidas, sin permanencia: cada mes se paga aparte, sin débito automático. Se cobra en pesos uruguayos por MercadoPago, tarjeta o transferencia. Los planes y lo que incluye cada uno están en la sección Planes."}},{"@type":"Question","name":"¿Cómo sé si funciona antes de comprometerme?","acceptedAnswer":{"@type":"Answer","text":"Con el Programa Clientes Fundadores: separamos al azar una parte de tu cartera, que no se carga en Kobra, y a los 30 días comparamos contacto, promesas, cumplimiento y recupero contra ese grupo de control. Si no le gana, no pagás el segundo mes."}}]}]}</script>
 <style>
 :root{
   --navy:#081527; --navy2:#0c2137; --hero-a:#0d2440; --hero-b:#081324;
@@ -49,6 +57,9 @@
   --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
 *{box-sizing:border-box}
+/* `hidden` tiene que ganarle a cualquier `display` (los .btn son inline-flex):
+   sin esto, un botón de agenda o WhatsApp sin configurar se veía igual. */
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--navy);color:var(--ink);font-family:var(--sans);line-height:1.55;
@@ -170,6 +181,8 @@ nav .wrap{display:flex;align-items:center;gap:16px;height:60px}
 .plan li.mod{color:var(--ink-d);font-weight:650}
 .plan li.mod::before{content:"◆";font-size:11px;top:8px}
 .plan .btn{width:100%}
+.plan .ren{display:block;width:100%;margin-top:8px;background:none;border:0;color:var(--muted-d);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.plan .ren:hover,.plan .ren:focus-visible{color:inherit}
 .btn-d{background:var(--ink-d);color:#fff}.btn-d:hover{background:#0a1626}
 .btn-od{background:#fff;color:var(--ink-d);border-color:var(--line-d)}.btn-od:hover{border-color:var(--amber);color:var(--amber2)}
 .sueltos{margin-top:34px;padding-top:28px;border-top:1px solid var(--line-d)}
@@ -201,6 +214,20 @@ nav .wrap{display:flex;align-items:center;gap:16px;height:60px}
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .hint{color:var(--muted-d);font-size:13px}
 .resenas-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.fund-cupos{white-space:nowrap}
+[data-fundadores].agotado .fund-cta{display:none}
+[data-fundadores]:not(.agotado) .fund-agotado{display:none}
+.faq{max-width:820px}
+.faq details{border-bottom:1px solid var(--line-d);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:700;color:var(--ink-d);font-size:16.5px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:'+';display:inline-block;width:20px;color:var(--blue)}
+.faq details[open] summary::before{content:'–'}
+.faq details p{margin:10px 0 0 20px;color:var(--muted-d)}
+.cestado{font-size:13.5px;margin-top:8px}
+.cestado.ok{color:#08754f}.cestado.err{color:#b4322d}
+.foot-links{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13.5px}
+.foot-links a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.resenas-grid{grid-template-columns:1fr}}
 .resena{background:var(--tint);border:1px solid var(--line-d);border-radius:14px;padding:18px}
 .resena .estrellas{color:var(--amber2);font-size:14px;letter-spacing:2px;margin-bottom:8px}
@@ -363,11 +390,11 @@ nav{background:rgba(8,19,36,.62);
   <div class="brand"><img src="/landing/mv_icon.png" alt="MV Kobra AI" class="mk"><b>MV KOBRA <span class="am">AI</span></b></div>
   <div class="nlinks">
     <a href="#plataforma" data-i="nav1">Funciones</a>
-    <a href="#plataforma" data-i="nav2">Cómo funciona</a>
+    <a href="#faq" data-i="nav2">Preguntas</a>
     <a href="#pelicula" data-i="navp">La película</a>
     <a href="#precios" data-i="nav3">Planes</a>
     <a href="#demo" data-i="navd">Demo</a>
-    <a href="#resenas" data-i="navr">Reseñas</a>
+    <a href="#fundadores" data-i="navr">Fundadores</a>
     <a href="#contacto" data-i="navc">Contacto</a>
   </div>
   <div class="right">
@@ -396,15 +423,15 @@ nav{background:rgba(8,19,36,.62);
 <div class="hgrid">
   <div>
     <span class="kick"><span class="dot"></span><span data-i="kick">IA para cobranzas · voz natural</span></span>
-    <h1 data-i="h1">Tu cobranza gestionando <span class="am">24/7</span>, sin sumar gestores</h1>
-    <p class="lead" data-i="lead">MV Kobra AI es el agente con Inteligencia Artificial que llama por teléfono —conectado a tu central (Avaya, Genesys, Cisco, Asterisk) o a Twilio—, negocia por WhatsApp, respeta la ley y vuelca cada resultado a tu ERP (PostgreSQL, MySQL, SQL Server o vía API) — mientras tu equipo se enfoca en lo que importa.</p>
+    <h1 data-i="h1">Cobrá más <span class="am">sin sumar gestores</span></h1>
+    <p class="lead" data-i="lead">MV Kobra AI primero decide a quién llamar —ordena tu cartera por probabilidad de pago × saldo— y después llama por teléfono, negocia por WhatsApp dentro del horario que fija tu política de contacto y registra cada promesa para volver a gestionarla si vence. Los resultados van a tu ERP (PostgreSQL, MySQL, SQL Server o vía API).</p>
     <div class="hcta">
-      <a href="/pedir-demo" class="btn btn-a" data-i="hb1">Pedir una demo</a>
-      <a href="#precios" class="btn btn-o" data-i="hb2">Planes desde USD 99</a>
+      <a href="/pedir-demo" class="btn btn-a" data-i="hb1" data-evento="pedir_demo">Pedir una demo</a>
+      <a href="#precios" class="btn btn-o" data-i="hb2" data-evento="ver_planes">Planes desde USD 99</a>
     </div>
     <div class="metrics">
-      <div class="metric"><div class="v tnum">24/7</div><div class="l" data-i="m1">gestiona sin descanso</div></div>
-      <div class="metric"><div class="v tnum">50<span class="am">×</span></div><div class="l" data-i="m2">llamadas en paralelo vs. un gestor</div></div>
+      <div class="metric"><div class="v tnum">50</div><div class="l" data-i="m1">conversaciones de voz a la vez, por servidor</div></div>
+      <div class="metric"><div class="v tnum">P<span class="am">×</span>$</div><div class="l" data-i="m2">el orden en que llama: probabilidad de pago × saldo</div></div>
       <div class="metric"><div class="v tnum">3</div><div class="l" data-i="m3">canales: voz · WhatsApp · copiloto</div></div>
     </div>
   </div>
@@ -415,7 +442,7 @@ nav{background:rgba(8,19,36,.62);
     <div class="b out" data-i="cb2">Tranquilo. Le ofrezco cancelar hoy con <span class="hl">$U 5.700</span>, o <span class="hl">3 cuotas de $U 1.900</span>. ¿Cuál le sirve?</div>
     <div class="b in" data-i="cb3">Dale, en 3 cuotas.</div>
     <div class="b out" data-i="cb4">¡Listo! Le paso el link de pago</div>
-    <div class="b ok" data-i="cb5">✓ Arreglo de pago registrado · cargado en el ERP</div>
+    <div class="b ok" data-i="cb5">✓ Arreglo de pago registrado</div>
   </div>
   </div>
 </div></div></div></header>
@@ -495,14 +522,14 @@ nav{background:rgba(8,19,36,.62);
 <!-- PLATAFORMA (white) -->
 <section id="plataforma" class="panel"><div class="wrap">
   <div class="eyebrow" data-i="pey">La plataforma</div>
-  <h2 class="h2" data-i="ph">Todo lo que hace tu mejor gestor, sin dormir nunca</h2>
+  <h2 class="h2" data-i="ph">Todo lo que hace tu mejor gestor, a escala</h2>
   <p class="lead-d" data-i="pl">MV Kobra AI atiende, negocia y registra cada gestión, convirtiendo cada contacto en un
   resultado concreto — por el canal que tu cliente prefiera.</p>
   <div class="fgrid">
     <div class="feat"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div><h3 data-i="f1t">Gestor IA por voz</h3>
-      <p data-i="f1p">Llama por teléfono y negocia con voz natural. Se conecta a tu central —Avaya, Genesys, Cisco, Asterisk/3CX— o directo por Twilio, sin reemplazar tu telefonía. La cuenta de telefonía queda a tu nombre y no revendemos minutos: pagás el consumo directo a tu proveedor, sin intermediarios. Hasta 50 llamadas a la vez, las 24 horas.</p></div>
+      <p data-i="f1p">Llama por teléfono y negocia con voz natural, por Twilio. La cuenta de telefonía queda a tu nombre y no revendemos minutos: pagás el consumo directo a tu proveedor. Hasta 50 conversaciones a la vez por servidor, dentro del horario, los feriados y los topes que fija tu política de contacto. El copiloto, además, escucha las llamadas de tus gestores en centrales con SIPREC (puente para Avaya incluido).</p></div>
     <div class="feat"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3 data-i="f2t">Negociador por WhatsApp</h3>
-      <p data-i="f2p">El mismo agente cierra por chat, manda el link de pago y registra todo solo.</p></div>
+      <p data-i="f2p">El mismo agente negocia por chat y registra el acuerdo; el deudor paga desde el portal de pagos, con link o QR.</p></div>
     <div class="feat"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg></div><h3 data-i="f3t">Copiloto para humanos</h3>
       <p data-i="f3p">Detecta el ánimo del cliente y le sugiere al gestor qué decir, en tiempo real.</p></div>
     <div class="feat"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div><h3 data-i="f5t">Portal de pagos para el deudor</h3>
@@ -522,7 +549,7 @@ nav{background:rgba(8,19,36,.62);
       <p data-i="f9p">Todo el pipeline explicado dos veces: en técnico para quien lee el código y en criollo para quien firma la compra, en orden y con lo que cada etapa NO hace. Se baja en HTML, Word o PDF, en castellano, inglés o portugués.</p></div>
     <div class="feat"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="12" x="3" y="4" rx="2"/><path d="M7 20h10"/><path d="M12 16v4"/><path d="m9 10 2 2 4-4"/></svg></div><h3 data-i="f10t">Se instala donde te dejen</h3>
       <p data-i="f10p">Nube, instalador de Windows o carpeta portable que corre sin ser administrador y no toca el registro: la opción para la VM del cliente o la laptop corporativa. Antes de instalar, un diagnóstico dice si esa máquina lo va a dejar correr y qué pedirle a IT si no.</p>
-      <ul><li data-i="f10a">Los datos quedan dentro de la carpeta y se van con ella</li><li data-i="f10b">Sin internet: todo corre en la propia máquina</li></ul></div>
+      <ul><li data-i="f10a">Los datos quedan dentro de la carpeta y se van con ella</li><li data-i="f10b">El análisis y el scoring corren sin internet; voz, WhatsApp e IA necesitan conexión</li></ul></div>
   </div>
 </div></section>
 
@@ -530,7 +557,7 @@ nav{background:rgba(8,19,36,.62);
 <section id="precios" class="panel"><div class="wrap">
   <div class="eyebrow" data-i="ey3">Planes</div>
   <h2 class="h2" data-i="st3">Elegí tu plan y empezá hoy</h2>
-  <p class="lead-d" data-i="sl3">Precio de referencia en dólares; se cobra en pesos uruguayos (MercadoPago, tarjeta o transferencia) al tipo de cambio del día. Al confirmarse el pago descargás el programa con todo incluido y la licencia queda emitida en el momento: aunque cierres la pestaña o te quedes sin señal, no se pierde — te la hacemos llegar igual.</p>
+  <p class="lead-d" data-i="sl3">Precio de referencia en dólares; se cobra en pesos uruguayos (MercadoPago, tarjeta o transferencia) al tipo de cambio del día. Al confirmarse el pago descargás el programa con todo incluido y la licencia queda emitida en el momento: aunque cierres la pestaña o te quedes sin señal, no se pierde — te la hacemos llegar igual. La IA la conectás con tu propia cuenta (Claude, ChatGPT, Gemini o Grok) y elegís el modelo: el consumo lo pagás directo a tu proveedor, sin recargo nuestro.</p>
   <div class="pgrid">
     <div class="plan">
       <h3 data-i="p0t">Básico</h3>
@@ -541,30 +568,31 @@ nav{background:rgba(8,19,36,.62);
       <ul><li data-i="p0a">Voz · WhatsApp · copiloto · ERP · ingeniería de datos</li><li data-i="p0b">Sin instalar nada técnico</li>
         <li data-i="p0c">Cupo mensual · sin permanencia</li><li data-i="p0d">Ideal PyMEs y estudios chicos</li>
         <li class="mod" data-i="p0mod">Módulos de suite: desde Pro</li></ul>
-      <button class="btn btn-od" data-pay="basico" data-i="p0cta">Empezar con Básico</button>
+      <button class="btn btn-od" data-pay="basico" data-evento="click_plan_basico" data-i="p0cta">Empezar con Básico</button>
     </div>
     <div class="plan">
       <h3 data-i="p1t">Starter</h3>
-      <div class="who" data-i="p1w">Traé tus propias APIs. Ideal para técnicos.</div>
-      <div class="amt">US$690</div><div class="per" data-i="p1per">licencia + US$49/mes soporte</div>
+      <div class="who" data-i="p1w">Licencia por un año. Ideal para técnicos.</div>
+      <div class="amt">US$690</div><div class="per" data-i="p1per">licencia + US$49/mes de soporte (el 1.º mes va con la compra)</div>
       <div class="uyu" data-i="p1uyu">≈ $U 27.600 + $U 1.960/mes · se cobra en pesos uruguayos</div>
       <div class="pais-precio" data-pais-precio="p1"></div>
       <ul><li data-i="p1a">App de PC completa</li><li data-i="p1b">Voz · WhatsApp · copiloto · ERP · ingeniería de datos</li>
         <li data-i="p1c">Usás tus propias claves</li><li data-i="p1d">Actualizaciones incluidas</li>
         <li class="mod" data-i="p1mod">Suite: Gobernanza de datos + KPIs propios</li></ul>
-      <button class="btn btn-od" data-pay="starter" data-i="p1cta">Comprar Starter</button>
+      <button class="btn btn-od" data-pay="starter" data-evento="click_plan_starter" data-i="p1cta">Comprar Starter</button>
+      <button class="ren" data-pay="soporte_starter" data-evento="click_renovar_soporte" data-i="p1ren">¿Ya tenés Starter? Pagá el mes de soporte (US$49)</button>
     </div>
     <div class="plan pop">
       <span class="tag" data-i="poptag">Recomendado</span>
-      <h3 data-i="p2t">Pro · Todo incluido</h3>
-      <div class="who" data-i="p2w">Abrí y usá. Sin configurar nada técnico.</div>
-      <div class="amt">US$349<small>/mes</small></div><div class="per" data-i="p2per">+ uso · 1.000 gestiones incluidas</div>
+      <h3 data-i="p2t">Pro · Producto completo</h3>
+      <div class="who" data-i="p2w">Todo el producto, con soporte prioritario.</div>
+      <div class="amt">US$349<small>/mes</small></div><div class="per" data-i="p2per">1.000 gestiones incluidas por mes</div>
       <div class="uyu" data-i="p2uyu">≈ $U 13.960/mes · se cobra en pesos uruguayos</div>
       <div class="pais-precio" data-pais-precio="p2"></div>
-      <ul><li data-i="p2a">APIs de IA incluidas · no traés las tuyas</li><li data-i="p2b">Voz neural incluida (sin costo/min)</li>
-        <li data-i="p2c">Cupo mensual + excedente por gestión</li><li data-i="p2d">Soporte prioritario</li>
+      <ul><li data-i="p2a">Tu IA a elección: Claude, ChatGPT, Gemini o Grok, con el modelo que quieras</li><li data-i="p2b">Voz neural lista para llamar · Twilio te cobra minutos y voz en tu cuenta</li>
+        <li data-i="p2c">Sin cargos extra por gestión</li><li data-i="p2d">Soporte prioritario</li>
         <li class="mod" data-i="p2mod">Suite: Gobernanza de datos</li></ul>
-      <button class="btn btn-a" data-pay="pro" data-i="p2cta">Suscribirme al Pro</button>
+      <button class="btn btn-a" data-pay="pro" data-evento="click_plan_pro" data-i="p2cta">Suscribirme al Pro</button>
     </div>
     <div class="plan">
       <h3 data-i="p3t">Enterprise</h3>
@@ -575,7 +603,7 @@ nav{background:rgba(8,19,36,.62);
       <ul><li data-i="p3a">Usuarios ilimitados · SSO</li><li data-i="p3b">Auditoría con cadena de hashes</li>
         <li data-i="p3c">ERP a medida · SLA</li><li data-i="p3d">Onboarding dedicado</li>
         <li class="mod" data-i="p3mod">Suite completa: Gobernanza + KPIs propios + AutoML</li></ul>
-      <button class="btn btn-od" data-pay="enterprise" data-i="p3cta">Hablar con ventas</button>
+      <button class="btn btn-od" data-pay="enterprise" data-evento="click_plan_enterprise" data-i="p3cta">Hablar con ventas</button>
     </div>
   </div>
   <!-- Modulos de otro rubro: se compran sueltos, sobre cualquier plan.
@@ -618,8 +646,68 @@ nav{background:rgba(8,19,36,.62);
   <div class="eyebrow" style="color:var(--amber)" data-i="dey">Demo en vivo</div>
   <h2 data-i="bandt" style="margin-top:10px">Veamos MV Kobra AI sobre tu cartera</h2>
   <p data-i="bandp">Una demostración en vivo, uno a uno, con tus números y tus preguntas.</p>
-  <a href="/pedir-demo" class="btn btn-a" data-i="bandcta">Pedir una demo</a>
+  <a href="/pedir-demo" class="btn btn-a" data-i="bandcta" data-evento="pedir_demo">Pedir una demo</a>
+  <a href="#" class="btn btn-o" data-agenda hidden data-i="bandagenda">o elegí un horario de 20 minutos</a>
 </div></div></section>
+
+<!-- PROGRAMA CLIENTES FUNDADORES (white). La oferta de la estrategia
+     comercial (marketing/estrategia/ESTRATEGIA_DIGITAL.md, sección 6). Los
+     cupos salen de landing/marketing-config.js: la escasez tiene que ser real. -->
+<section id="fundadores" class="panel" data-fundadores><div class="wrap">
+  <div class="eyebrow" data-i="fey">Programa Clientes Fundadores</div>
+  <h2 class="h2"><span data-i="fh">Buscamos 5 clientes fundadores.</span>
+    <span class="am fund-cupos"><span data-i="fquedan">Quedan</span> <span data-cupos-quedan>5</span>
+    <span data-i="fde">de</span> <span data-cupos-total>5</span></span></h2>
+  <p class="lead-d" data-i="fl">Somos nuevos y todavía no tenemos casos públicos. Por eso proponemos un piloto
+  que se mide en serio: contra un grupo de control de tu propia cartera.</p>
+  <div class="fgrid">
+    <div class="feat"><h3 data-i="ff1t">Qué recibís</h3>
+      <p data-i="ff1p">Un piloto de 30 días del plan Pro al precio del Básico, con la puesta en marcha y la
+      integración incluidas, y precio fijo en pesos por 12 meses si seguís.</p></div>
+    <div class="feat"><h3 data-i="ff2t">Cómo se mide</h3>
+      <p data-i="ff2p">Antes de arrancar separamos al azar una parte de tu cartera, que no se carga en Kobra.
+      A los 30 días comparamos contacto, promesas, cumplimiento y recupero entre los dos grupos. Los KPIs se
+      firman antes de empezar, no después de ver los números.</p></div>
+    <div class="feat"><h3 data-i="ff3t">La garantía</h3>
+      <p data-i="ff3p">Si Kobra no le gana al grupo de control, no pagás el segundo mes.</p></div>
+    <div class="feat"><h3 data-i="ff4t">Qué te pedimos</h3>
+      <p data-i="ff4p">Con tu permiso: un caso de estudio con los números, un testimonio y atender una
+      llamada de referencia de otro interesado.</p></div>
+  </div>
+  <div class="actions fund-cta" style="margin-top:18px">
+    <a href="/pedir-demo?tipo=fundadores" class="btn btn-a" data-evento="fundadores_postular" data-i="fcta">Postularme como fundador</a>
+    <a href="#" class="btn btn-od" data-whatsapp hidden data-i="fwa">Preguntar por WhatsApp</a>
+  </div>
+  <p class="hint fund-agotado" data-i="fagotado">Los 5 cupos ya están tomados. Dejanos tus datos en el buzón de
+  contacto y te avisamos cuando abramos el próximo grupo.</p>
+</div></section>
+
+<!-- PREGUNTAS FRECUENTES (white). Cada respuesta dice lo que el producto hace
+     HOY (verificado contra el código). Este texto es la fuente de los datos
+     estructurados FAQPage del <head>: no puede haber una pregunta en uno y no
+     en el otro (tests/test_landing_marketing.py). -->
+<section id="faq" class="panel"><div class="wrap">
+  <div class="eyebrow" data-i="faqey">Preguntas frecuentes</div>
+  <h2 class="h2" data-i="faqh">Lo que nos preguntan antes de una demo</h2>
+  <div class="faq">
+    <details><summary data-i="faq1q">¿Y si la IA trata mal a mis clientes?</summary>
+      <p data-i="faq1a">Vos fijás el descuento máximo y las cuotas: el agente nunca ofrece más. En la campaña automática respeta la franja horaria, los feriados, los topes de frecuencia y la lista de No Contactar. Si el deudor pide hablar con una persona, cierra con cortesía y deja la gestión marcada para que la retome un gestor. Y antes de decidir podés ver la película: una llamada real con datos sintéticos, sin cortes.</p></details>
+    <details><summary data-i="faq2q">¿A quién llama primero?</summary>
+      <p data-i="faq2a">A quien deja más plata esperada hoy: ordena la cartera por probabilidad de pago × saldo, neto del descuento que se le ofrecería, y antes que nada vuelve sobre las promesas vencidas sin pago. No llama por antigüedad ni por orden alfabético.</p></details>
+    <details><summary data-i="faq3q">¿Mis datos salen de mi empresa?</summary>
+      <p data-i="faq3a">El análisis de la cartera, el scoring, la priorización y el registro corren en tu máquina, incluso sin internet. Las llamadas, el WhatsApp y la redacción con IA sí usan internet: la conversación pasa por Twilio y por el proveedor de IA que configures, con cuentas a tu nombre.</p></details>
+    <details><summary data-i="faq4q">¿Qué necesito para empezar?</summary>
+      <p data-i="faq4a">Tu cartera en Excel, CSV o una consulta SQL, y una cuenta de Twilio a tu nombre para las llamadas (y WhatsApp Business si querés ese canal). Se instala en Windows, como carpeta portable sin permisos de administrador, o en la nube.</p></details>
+    <details><summary data-i="faq5q">¿Se conecta con mi central telefónica y con mi sistema?</summary>
+      <p data-i="faq5a">El agente llama por Twilio. El copiloto escucha las llamadas de tus gestores en centrales con SIPREC (puente para Avaya incluido). Las gestiones se exportan a tu ERP en CSV, Excel, por API o por SQL (PostgreSQL, MySQL, SQL Server, SQLite), y los pagos del portal se imputan solos por webhook o API.</p></details>
+    <details><summary data-i="faq6q">¿Sirve fuera de Uruguay?</summary>
+      <p data-i="faq6a">Sí: la plataforma está en español, portugués e inglés y los precios se muestran en tu moneda de referencia. La política de contacto viene configurada para Uruguay (franja horaria, feriados y topes) y se ajusta para tu país con tu asesor legal antes de salir a llamar.</p></details>
+    <details><summary data-i="faq7q">¿Cuánto cuesta y hay permanencia?</summary>
+      <p data-i="faq7a">Desde US$99 por mes con 300 gestiones incluidas, sin permanencia: cada mes se paga aparte, sin débito automático. Se cobra en pesos uruguayos por MercadoPago, tarjeta o transferencia. Los planes y lo que incluye cada uno están en la sección Planes.</p></details>
+    <details><summary data-i="faq8q">¿Cómo sé si funciona antes de comprometerme?</summary>
+      <p data-i="faq8a">Con el Programa Clientes Fundadores: separamos al azar una parte de tu cartera, que no se carga en Kobra, y a los 30 días comparamos contacto, promesas, cumplimiento y recupero contra ese grupo de control. Si no le gana, no pagás el segundo mes.</p></details>
+  </div>
+</div></section>
 
 <!-- RESEÑAS Y CONFIANZA (white) -->
 <section id="resenas" class="panel"><div class="wrap">
@@ -642,8 +730,8 @@ nav{background:rgba(8,19,36,.62);
 
   <h3 style="font-size:19px;color:var(--ink-d);margin-bottom:10px" data-i="rsubt">Reseñas de clientes</h3>
   <div id="resenasList" class="resenas-grid" style="display:none"></div>
-  <div id="resenasVacio" class="resena-vacio"><p style="margin:0" data-i="rvacio">Todavía no tenemos clientes
-    públicos — sé el primero en dejar tu reseña después del piloto.</p></div>
+  <div id="resenasVacio" class="resena-vacio"><p style="margin:0" data-i="rvacio">Las primeras reseñas van a
+    ser de los clientes fundadores, con los números de su piloto contra el grupo de control.</p></div>
   <div class="actions" style="margin-top:18px">
     <button type="button" class="btn btn-od" id="btnDejarResena" data-i="rcta">Dejar mi reseña</button>
     <span class="hint" data-i="rhint">Se abre tu correo; la publicamos luego de verificarla.</span>
@@ -654,8 +742,8 @@ nav{background:rgba(8,19,36,.62);
 <section id="contacto" class="panel"><div class="wrap">
   <div class="eyebrow" data-i="eyc">Contacto</div>
   <h2 class="h2" data-i="stc">Buzón de contacto</h2>
-  <p class="lead-d" data-i="slc">¿Tenés una consulta o querés una demo? Completá el formulario: se abre tu correo con el
-  asunto y la pregunta listos para enviarnos a vieraschiavi@gmail.com.</p>
+  <p class="lead-d" data-i="slc">¿Tenés una consulta? Escribila acá: nos llega por mail y te respondemos
+  a la dirección que dejes.</p>
   <form id="cform" class="cform" novalidate>
     <div class="frow">
       <label><span data-i="cfn">Nombre</span><input name="nombre" autocomplete="name"></label>
@@ -665,9 +753,10 @@ nav{background:rgba(8,19,36,.62);
     <label><span data-i="cfa">Asunto</span><input name="asunto"></label>
     <label><span data-i="cfp">Consulta / pregunta</span><textarea name="pregunta"></textarea></label>
     <div class="actions">
-      <button type="submit" class="btn btn-d" data-i="cfb">Enviar consulta</button>
-      <span class="hint" data-i="cfh">Se abre tu app de correo con el mensaje listo.</span>
+      <button type="submit" class="btn btn-d" data-i="cfb" id="cfbtn">Enviar consulta</button>
+      <span class="hint" data-i="cfh">Solo usamos tus datos para responderte.</span>
     </div>
+    <div id="cestado" class="cestado" role="status" aria-live="polite"></div>
   </form>
 </div></section>
 
@@ -681,6 +770,12 @@ nav{background:rgba(8,19,36,.62);
   <p class="legal" data-i="legal">MV Kobra AI · Cobranzas Inteligentes. Plataforma de gestión de cobranzas asistida por
   inteligencia artificial. Cumplimiento de la Ley N.º 18.331 (Uruguay). Datos de demostración 100% sintéticos;
   las métricas mostradas son ilustrativas del funcionamiento del producto.</p>
+  <div class="foot-links">
+    <a href="#" data-agenda hidden data-i="fagenda">Agendá 20 minutos</a>
+    <a href="#" data-whatsapp hidden>WhatsApp</a>
+    <a href="#" data-social="linkedin" hidden>LinkedIn</a>
+    <a href="#" data-social="youtube" hidden>YouTube</a>
+  </div>
   <p class="legal" data-i="mvsw">MV Kobra AI es el buque insignia de <b>MV Software</b>, empresa de software
   desde Uruguay para LATAM y el mundo.</p>
 </div></footer>
@@ -688,90 +783,162 @@ nav{background:rgba(8,19,36,.62);
 <script>
 var I18N={
   pt:{
-    nav1:"Funcionalidades",nav2:"Como funciona",navp:"O filme",nav3:"Planos",navd:"Demo",navr:"Avaliações",navc:"Contato",navbuy:"Comprar",
+    nav1:"Funcionalidades",nav2:"Perguntas",navp:"O filme",nav3:"Planos",navd:"Demo",navr:"Fundadores",navc:"Contato",navbuy:"Comprar",
     pfey:"O filme",pfh:"Da inadimplência à recuperação: a demo completa",
     pfl:"Um único vídeo, sem cortes, sobre a plataforma real: a situação de partida com a inadimplência na tela, a carteira pontuada com o ProbPago, o agente IA por voz e WhatsApp, o portal de pagamentos, o painel conversacional, governança, KPIs próprios, AutoML, logística e projetos — até o resultado. Dados 100% sintéticos. Há um filme por idioma: troque o idioma acima e o vídeo muda, com o programa e a voz em espanhol, português ou inglês.",
     kick:"IA para cobranças · voz natural",
-    h1:'Sua cobrança operando <span class="am">24/7</span>, sem contratar mais gente',
-    lead:"A MV Kobra AI é o agente com Inteligência Artificial que liga —conectado à sua central (Avaya, Genesys, Cisco, Asterisk) ou ao Twilio—, negocia por WhatsApp, respeita a lei e envia cada resultado ao seu ERP (PostgreSQL, MySQL, SQL Server ou via API) — enquanto sua equipe foca no que importa.",
-    hb1:"▶ Ver a demo ao vivo",hb2:"Planos a partir de USD 99",
-    m1:"opera sem parar",m2:"chamadas em paralelo vs. um agente",m3:"canais: voz · WhatsApp · copiloto",
+    h1:"Cobre mais <span class=\"am\">sem contratar mais gente</span>",
+    lead:"A MV Kobra AI primeiro decide quem ligar —ordena sua carteira por probabilidade de pagamento × saldo— e depois liga, negocia por WhatsApp dentro do horário definido pela sua política de contato e registra cada promessa para voltar a cobrá-la se vencer. Os resultados vão para o seu ERP (PostgreSQL, MySQL, SQL Server ou via API).",
+    hb1:"Pedir uma demo",hb2:"Planos a partir de USD 99",
+    m1:"conversas de voz ao mesmo tempo, por servidor",m2:"a ordem em que liga: probabilidade de pagamento × saldo",m3:"canais: voz · WhatsApp · copiloto",
     chs:"negociando por voz",cb1:"Agora não posso pagar os $U 6.000 completos…",
     cb2:'Tranquilo. Ofereço quitar hoje com <span class="hl">$U 5.700</span>, ou <span class="hl">3x de $U 1.900</span>. Qual serve?',
-    cb3:"Combinado, em 3x.",cb4:"Pronto! Envio o link de pagamento",cb5:"✓ Acordo registrado · enviado ao ERP",
+    cb3:"Combinado, em 3x.",cb4:"Pronto! Envio o link de pagamento",cb5:"✓ Acordo de pagamento registrado",
     vey:"Vídeo",vh:"Veja a MV Kobra AI em ação",vl:"Assim ela liga, negocia por WhatsApp e fecha um acordo de pagamento — do início ao fim, sem cortes.",
     vry:"Gravação real, sem cortes",vsy:"A suíte, gravada ao vivo",vsl:"Os módulos novos, rodando de verdade: painel conversacional, governança de dados, medidas próprias, AutoML, logística e projetos. Legendas nos três idiomas.",vrl:"Isto não é uma animação: é a plataforma de verdade, gravada sem cortes — originação com score e razões, carteira priorizada com roteiro por devedor, agenda, agentes e o assistente IA respondendo ao vivo.",
-    pey:"A plataforma",ph:"Tudo o que seu melhor agente faz, sem nunca dormir",
+    pey:"A plataforma",ph:"Tudo o que seu melhor agente faz, em escala",
     pl:"A MV Kobra AI atende, negocia e registra cada gestão, transformando cada contato em um resultado concreto — pelo canal que seu cliente preferir.",
-    f1t:"Agente IA por voz",f1p:"Liga por telefone e negocia com voz natural. Conecta com sua central —Avaya, Genesys, Cisco, Asterisk/3CX— ou direto pelo Twilio, sem substituir sua telefonia. A conta de telefonia fica no seu nome e não revendemos minutos: você paga o consumo direto ao seu provedor, sem intermediários. Até 50 chamadas ao mesmo tempo, 24 horas.",
-    f2t:"Negociador por WhatsApp",f2p:"O mesmo agente fecha por chat, envia o link de pagamento e registra tudo sozinho.",
+    f1t:"Agente IA por voz",f1p:"Liga por telefone e negocia com voz natural, pelo Twilio. A conta de telefonia fica no seu nome e não revendemos minutos: você paga o consumo direto ao seu provedor. Até 50 conversas ao mesmo tempo por servidor, dentro do horário, dos feriados e dos limites definidos pela sua política de contato. O copiloto também escuta as ligações dos seus agentes em centrais com SIPREC (ponte para Avaya incluída).",
+    f2t:"Negociador por WhatsApp",f2p:"O mesmo agente negocia pelo chat e registra o acordo; o devedor paga pelo portal de pagamentos, com link ou QR.",
     f3t:"Copiloto para humanos",f3p:"Detecta o humor do cliente e sugere ao agente o que dizer, em tempo real.",
-    f7t:"Projeção de cobrança validada",f7p:"Projeta quanto você vai receber nos próximos dias com a forma real da sua semana: os dias fortes, os fracos e o empurrão dos dias de pagamento. Escolhe o melhor modelo em um trecho do seu histórico e o mede em outro que nunca usou para escolher, então o número que você vê já passou por uma prova que ele mesmo não escreveu.",f7a:"Compete com o TimesFM, o modelo fundacional do Google",f7b:"Cada projeção vem com o seu erro medido",f8t:"Frescor dos dados, à vista",f8p:"Para cada tabela que o programa usa: quando foi carregada, de que data são os dados, quantas linhas tem e se chegou atrasada. Um painel com dados velhos não parece quebrado — parece igual a um correto, e é nessa reunião que alguém decide sobre uma foto vencida.",f9t:"Memória técnica exportável",f9p:"Todo o pipeline explicado duas vezes: em técnico para quem lê o código e em linguagem simples para quem assina a compra, em ordem e com o que cada etapa NÃO faz. Baixa em HTML, Word ou PDF, em espanhol, inglês ou português.",f10t:"Instala onde deixarem",f10p:"Nuvem, instalador do Windows ou pasta portátil que roda sem ser administrador e não mexe no registro: a opção para a VM do cliente ou o notebook corporativo. Antes de instalar, um diagnóstico diz se aquela máquina vai deixar rodar e o que pedir ao TI se não deixar.",f10a:"Os dados ficam dentro da pasta e vão embora com ela",f10b:"Sem internet: tudo roda na própria máquina",vnuevo:"Novo na plataforma: projeção de cobrança validada contra um trecho cego do seu próprio histórico, frescor dos dados por tabela, memória técnica exportável em três idiomas e instalação portátil para a VM do cliente; além de contas a receber calculado e o portal de pagamentos para o devedor.",
+    f7t:"Projeção de cobrança validada",f7p:"Projeta quanto você vai receber nos próximos dias com a forma real da sua semana: os dias fortes, os fracos e o empurrão dos dias de pagamento. Escolhe o melhor modelo em um trecho do seu histórico e o mede em outro que nunca usou para escolher, então o número que você vê já passou por uma prova que ele mesmo não escreveu.",f7a:"Compete com o TimesFM, o modelo fundacional do Google",f7b:"Cada projeção vem com o seu erro medido",f8t:"Frescor dos dados, à vista",f8p:"Para cada tabela que o programa usa: quando foi carregada, de que data são os dados, quantas linhas tem e se chegou atrasada. Um painel com dados velhos não parece quebrado — parece igual a um correto, e é nessa reunião que alguém decide sobre uma foto vencida.",f9t:"Memória técnica exportável",f9p:"Todo o pipeline explicado duas vezes: em técnico para quem lê o código e em linguagem simples para quem assina a compra, em ordem e com o que cada etapa NÃO faz. Baixa em HTML, Word ou PDF, em espanhol, inglês ou português.",f10t:"Instala onde deixarem",f10p:"Nuvem, instalador do Windows ou pasta portátil que roda sem ser administrador e não mexe no registro: a opção para a VM do cliente ou o notebook corporativo. Antes de instalar, um diagnóstico diz se aquela máquina vai deixar rodar e o que pedir ao TI se não deixar.",f10a:"Os dados ficam dentro da pasta e vão embora com ela",f10b:"A análise e o scoring rodam sem internet; voz, WhatsApp e IA precisam de conexão",vnuevo:"Novo na plataforma: projeção de cobrança validada contra um trecho cego do seu próprio histórico, frescor dos dados por tabela, memória técnica exportável em três idiomas e instalação portátil para a VM do cliente; além de contas a receber calculado e o portal de pagamentos para o devedor.",
     f4t:"Integração com seu ERP",f4p:"Cada resultado — pagamento, acordo, informado — sincroniza ao seu ERP ou banco (PostgreSQL, MySQL, SQL Server ou SQLite) por API REST ou conexão SQL direta.",f4a:"CSV · Excel · JSON",f4b:"API REST (Bearer) ou SQL",
     f6t:"Contas a receber, calculado",f6p:"Aging de saldos, DSO, efetividade de cobrança, conciliação de pagamentos e detecção de pagamentos duplicados ou mal aplicados — sobre sua carteira real, sem colar tabelas em lugar nenhum. São cálculos: os mesmos dados dão sempre o mesmo número, e por isso servem para fechar um mês.",f6a:"Concilia um pagamento contra suas faturas abertas",f6b:"Se houver mais de uma opção possível, avisa e não escolhe",f5t:"Portal de pagamentos para o devedor",f5p:"Cobranças centralizadas: o devedor entra com um QR, um link de pagamento ou usuário e código, vê suas faturas pendentes e paga total ou parcial por transferência bancária ou MercadoPago. Cada pagamento é registrado automaticamente no seu ERP/CRM (webhook + API).",
-    ey3:"Planos",st3:"Escolha seu plano e comece hoje",sl3:"Preço de referência em dólares; cobrado em pesos uruguaios (MercadoPago, cartão ou transferência) na cotação do dia. Assim que o pagamento é confirmado você baixa o programa com tudo incluído e a licença é emitida na hora: mesmo que feche a aba ou fique sem sinal, ela não se perde — nós a fazemos chegar até você.",
+    ey3:"Planos",st3:"Escolha seu plano e comece hoje",sl3:"Preço de referência em dólares; cobrado em pesos uruguaios (MercadoPago, cartão ou transferência) na cotação do dia. Assim que o pagamento é confirmado você baixa o programa com tudo incluído e a licença é emitida na hora: mesmo que feche a aba ou fique sem sinal, ela não se perde — nós a fazemos chegar até você. A IA você conecta com a sua própria conta (Claude, ChatGPT, Gemini ou Grok) e escolhe o modelo: o consumo você paga direto ao seu provedor, sem acréscimo nosso.",
     p0t:"Básico",p0w:"Para começar pequeno, sem pagamento grande de entrada.",p0per:"300 gestões incluídas",p0uyu:"≈ $U 3.960/mês · cobrado em pesos uruguaios",p0a:"Voz · WhatsApp · copiloto · ERP · engenharia de dados",p0b:"Sem instalar nada técnico",p0c:"Cota mensal · sem fidelidade",p0d:"Ideal para PMEs e escritórios pequenos",p0mod:"Módulos da suíte: a partir do Pro",p0cta:"Começar com Básico",
-    p1t:"Starter",p1w:"Traga suas próprias APIs. Ideal para técnicos.",p1per:"licença + US$49/mês suporte",p1uyu:"≈ $U 27.600 + $U 1.960/mês · cobrado em pesos uruguaios",p1a:"App de PC completo",p1b:"Voz · WhatsApp · copiloto · ERP · engenharia de dados",p1c:"Use suas próprias chaves",p1d:"Atualizações incluídas",p1mod:"Suíte: Governança de dados + KPIs próprios",p1cta:"Comprar Starter",
-    poptag:"Recomendado",p2t:"Pro · Tudo incluído",p2w:"Abra e use. Sem configurar nada técnico.",p2per:"+ uso · 1.000 gestões incluídas",p2uyu:"≈ $U 13.960/mês · cobrado em pesos uruguaios",p2a:"APIs de IA incluídas · você não traz as suas",p2b:"Voz neural incluída (sem custo/min)",p2c:"Cota mensal + excedente por gestão",p2d:"Suporte prioritário",p2mod:"Suíte: Governança de dados",p2cta:"Assinar o Pro",
+    p1t:"Starter",p1w:"Licença por um ano. Ideal para técnicos.",p1per:"licença + US$49/mês de suporte (o 1.º mês vem com a compra)",p1uyu:"≈ $U 27.600 + $U 1.960/mês · cobrado em pesos uruguaios",p1a:"App de PC completo",p1b:"Voz · WhatsApp · copiloto · ERP · engenharia de dados",p1c:"Use suas próprias chaves",p1d:"Atualizações incluídas",p1mod:"Suíte: Governança de dados + KPIs próprios",p1cta:"Comprar Starter",p1ren:"Já tem o Starter? Pague o mês de suporte (US$49)",
+    poptag:"Recomendado",p2t:"Pro · Produto completo",p2w:"Todo o produto, com suporte prioritário.",p2per:"1.000 gestões incluídas por mês",p2uyu:"≈ $U 13.960/mês · cobrado em pesos uruguaios",p2a:"Sua IA à escolha: Claude, ChatGPT, Gemini ou Grok, com o modelo que quiser",p2b:"Voz neural pronta para ligar · a Twilio cobra minutos e voz na sua conta",p2c:"Sem cobrança extra por gestão",p2d:"Suporte prioritário",p2mod:"Suíte: Governança de dados",p2cta:"Assinar o Pro",
     p3t:"Enterprise",p3w:"Bancos, grandes escritórios.",p3amt:"Sob medida",p3per:"a partir de US$1.500/mês",p3uyu:"≈ desde $U 60.000/mês · cobrado em pesos uruguaios",p3a:"Usuários ilimitados · SSO",p3b:"Auditoria com cadeia de hashes",p3c:"ERP sob medida · SLA",p3d:"Onboarding dedicado",p3mod:"Suíte completa: Governança + KPIs próprios + AutoML",p3cta:"Falar com vendas",msueltos:"Módulos que se compram à parte",msueltossub:"Funcionam em qualquer plano, mesmo o menor. Se o seu negócio não é cobrança, você compra só o que serve.",mlogt:"Logística e reposição",mloga:"O que ofertar, sem furar sua margem",mlogb:"O que repor antes de ficar sem estoque",mlogc:"O que reprecificar e qual cliente recuperar",mlogcta:"Comprar Logística",mprot:"Projetos",mproa:"Saúde de portfólio em seis dimensões",mprob:"Backlog priorizado por valor esperado",mproc:"Alerta de orçamento antes dos 100%",mprocta:"Comprar Projetos",
     paylead:"Meios de pagamento:",payb1:"Transferência",paysec:"Pagamento seguro · o dinheiro cai na sua conta configurada",
-    dey:"Demo ao vivo",bandt:"Teste a MV Kobra AI agora mesmo",bandp:"Abra o painel interativo e veja como prioriza a carteira, negocia e registra cada gestão.",bandcta:"▶ Abrir a demo",
+    dey:"Demo ao vivo",bandt:"Vamos ver a MV Kobra AI na sua carteira",bandp:"Uma demonstração ao vivo, um a um, com os seus números e as suas perguntas.",bandcta:"Pedir uma demo",
     eyr:"Confiança",str:"Avaliações e compromissos verificáveis",
     slr:"Preferimos mostrar pouco e verdadeiro a muito e inventado. Estes são os compromissos que você pode conferir você mesmo, e as avaliações reais de clientes (ainda não há nenhuma pública).",
     tb1t:"Lei 18.331 (Uruguai)",tb1p:"O tratamento de dados pessoais segue a lei uruguaia de proteção de dados.",
     tb2t:"Referência à LGPD (Brasil)",tb2p:"Para clientes no Brasil, o tratamento de dados toma como referência a LGPD.",
     tb3t:"Dados de demo 100% sintéticos",tb3p:"Tudo o que você vê na demo é gerado pelo próprio programa, não são clientes reais.",
     tb4t:"Pagamento direto na sua conta",tb4p:"Cada cobrança (MercadoPago/cartão/PayPal) cai direto na conta que você configura, nunca passa por terceiros.",
-    rsubt:"Avaliações de clientes",rvacio:"Ainda não temos clientes públicos — seja o primeiro a deixar sua avaliação depois do piloto.",
+    rsubt:"Avaliações de clientes",rvacio:"As primeiras avaliações virão dos clientes fundadores, com os números do piloto contra o grupo de controle.",
     rcta:"Deixar minha avaliação",rhint:"Abre seu e-mail; publicamos depois de verificar.",
-    eyc:"Contato",stc:"Caixa de contato",slc:"Tem uma dúvida ou quer uma demo? Preencha o formulário: seu e-mail abre com o assunto e a pergunta prontos para nos enviar a vieraschiavi@gmail.com.",
-    cfn:"Nome",cfe:"Seu e-mail",cft:"Telefone",cfa:"Assunto",cfp:"Dúvida / pergunta",cfb:"Enviar consulta",cfh:"Abre seu app de e-mail com a mensagem pronta.",
+    eyc:"Contato",stc:"Caixa de contato",slc:"Tem uma dúvida? Escreva aqui: ela chega por e-mail e respondemos no endereço que você deixar.",
+    cfn:"Nome",cfe:"Seu e-mail",cft:"Telefone",cfa:"Assunto",cfp:"Dúvida / pergunta",cfb:"Enviar consulta",cfh:"Só usamos seus dados para responder a você.",
     regey:"Demo grátis · 3 dias",regt:"Ative sua demo completa",regsub:"Cadastre-se e teste a MV Kobra AI completa por 3 dias. Sem cartão.",regemp:"Empresa",regcta:"Ativar demo de 3 dias",regnote:"Ao se cadastrar, você aceita receber informações da MV Kobra AI.",
     legal:"MV Kobra AI · Cobranças Inteligentes. Plataforma de gestão de cobranças assistida por inteligência artificial. Dados de demonstração 100% sintéticos; as métricas mostradas são ilustrativas.",
-    mvsw:'MV Kobra AI é o carro-chefe da <b>MV Software</b>, empresa de software do Uruguai para a América Latina e o mundo.'
+    mvsw:'MV Kobra AI é o carro-chefe da <b>MV Software</b>, empresa de software do Uruguai para a América Latina e o mundo.',
+    bandagenda:"ou escolha um horário de 20 minutos",
+    faq1q:"E se a IA tratar mal os meus clientes?",
+    faq1a:"Você define o desconto máximo e as parcelas: o agente nunca oferece mais. Na campanha automática ele respeita a faixa de horário, os feriados, os limites de frequência e a lista de Não Contatar. Se o devedor pede para falar com uma pessoa, encerra com cortesia e deixa o atendimento marcado para um agente retomar. E antes de decidir você pode ver o filme: uma ligação real com dados sintéticos, sem cortes.",
+    faq2q:"Para quem ele liga primeiro?",
+    faq2a:"Para quem deixa mais dinheiro esperado hoje: ordena a carteira por probabilidade de pagamento × saldo, líquido do desconto que seria oferecido, e antes de tudo volta às promessas vencidas sem pagamento. Não liga por antiguidade nem por ordem alfabética.",
+    faq3q:"Os meus dados saem da minha empresa?",
+    faq3a:"A análise da carteira, o scoring, a priorização e o registro rodam na sua máquina, até sem internet. As ligações, o WhatsApp e a redação com IA usam internet: a conversa passa pelo Twilio e pelo provedor de IA que você configurar, com contas no seu nome.",
+    faq4q:"Do que eu preciso para começar?",
+    faq4a:"Sua carteira em Excel, CSV ou uma consulta SQL, e uma conta Twilio no seu nome para as ligações (e WhatsApp Business se quiser esse canal). Instala no Windows, como pasta portátil sem permissão de administrador, ou na nuvem.",
+    faq5q:"Ele se conecta à minha central telefônica e ao meu sistema?",
+    faq5a:"O agente liga pelo Twilio. O copiloto escuta as ligações dos seus agentes em centrais com SIPREC (ponte para Avaya incluída). Os atendimentos são exportados para o seu ERP em CSV, Excel, por API ou por SQL (PostgreSQL, MySQL, SQL Server, SQLite), e os pagamentos do portal são imputados sozinhos por webhook ou API.",
+    faq6q:"Funciona fora do Uruguai?",
+    faq6a:"Sim: a plataforma está em espanhol, português e inglês e os preços aparecem na sua moeda de referência. A política de contato vem configurada para o Uruguai (faixa de horário, feriados e limites) e é ajustada para o seu país com o seu assessor jurídico antes de começar a ligar.",
+    faq7q:"Quanto custa e tem fidelidade?",
+    faq7a:"A partir de US$99 por mês com 300 gestões incluídas, sem fidelidade: cada mês é pago à parte, sem débito automático. É cobrado em pesos uruguaios por MercadoPago, cartão ou transferência. Os planos e o que cada um inclui estão na seção Planos.",
+    faq8q:"Como sei se funciona antes de me comprometer?",
+    faq8a:"Com o Programa Clientes Fundadores: separamos ao acaso uma parte da sua carteira, que não é carregada na Kobra, e depois de 30 dias comparamos contato, promessas, cumprimento e recuperação contra esse grupo de controle. Se não ganhar, você não paga o segundo mês.",
+    fey:"Programa Clientes Fundadores",
+    fh:"Procuramos 5 clientes fundadores.",
+    fquedan:"Restam",
+    fde:"de",
+    fl:"Somos novos e ainda não temos casos públicos. Por isso propomos um piloto medido a sério: contra um grupo de controle da sua própria carteira.",
+    ff1t:"O que você recebe",
+    ff1p:"Um piloto de 30 dias do plano Pro pelo preço do Básico, com a implantação e a integração incluídas, e preço fixo em pesos por 12 meses se continuar.",
+    ff2t:"Como se mede",
+    ff2p:"Antes de começar separamos ao acaso uma parte da sua carteira, que não é carregada na Kobra. Depois de 30 dias comparamos contato, promessas, cumprimento e recuperação entre os dois grupos. Os KPIs são assinados antes de começar, não depois de ver os números.",
+    ff3t:"A garantia",
+    ff3p:"Se a Kobra não ganhar do grupo de controle, você não paga o segundo mês.",
+    ff4t:"O que pedimos",
+    ff4p:"Com a sua permissão: um estudo de caso com os números, um depoimento e atender uma ligação de referência de outro interessado.",
+    fcta:"Quero ser fundador",
+    fwa:"Perguntar pelo WhatsApp",
+    fagotado:"As 5 vagas já foram preenchidas. Deixe seus dados na caixa de contato e avisamos quando abrirmos o próximo grupo.",
+    faqey:"Perguntas frequentes",
+    faqh:"O que nos perguntam antes de uma demo",
+    fagenda:"Agende 20 minutos"
   },
   en:{
-    nav1:"Features",nav2:"How it works",navp:"The film",nav3:"Plans",navd:"Demo",navr:"Reviews",navc:"Contact",navbuy:"Buy",
+    nav1:"Features",nav2:"Questions",navp:"The film",nav3:"Plans",navd:"Demo",navr:"Founders",navc:"Contact",navbuy:"Buy",
     pfey:"The film",pfh:"From arrears to recovery: the full demo",
     pfl:"A single uncut video against the real platform: the starting point with arrears on screen, the portfolio scored with ProbPago, the AI agent on voice and WhatsApp, the payment portal, the conversational board, governance, custom KPIs, AutoML, logistics and projects — all the way to the result. 100% synthetic data. There is one film per language: switch the language above and the video switches with it — the software and the voice in Spanish, Portuguese or English.",
     kick:"AI for collections · natural voice",
-    h1:'Your collections running <span class="am">24/7</span>, without hiring more people',
-    lead:"MV Kobra AI is the AI agent that calls —connected to your PBX (Avaya, Genesys, Cisco, Asterisk) or straight over Twilio—, negotiates over WhatsApp, respects the law, and pushes every result to your ERP (PostgreSQL, MySQL, SQL Server, or via API) — while your team focuses on what matters.",
-    hb1:"▶ Watch the live demo",hb2:"Plans from USD 99",
-    m1:"runs nonstop",m2:"parallel calls vs. one agent",m3:"channels: voice · WhatsApp · copilot",
+    h1:"Collect more <span class=\"am\">without hiring more agents</span>",
+    lead:"MV Kobra AI first decides who to call —it ranks your portfolio by payment probability × balance— and then calls, negotiates over WhatsApp within the hours your contact policy allows, and logs every promise so it is worked again if it lapses. Results go to your ERP (PostgreSQL, MySQL, SQL Server or via API).",
+    hb1:"Request a demo",hb2:"Plans from USD 99",
+    m1:"voice conversations at once, per server",m2:"the order it calls in: payment probability × balance",m3:"channels: voice · WhatsApp · copilot",
     chs:"negotiating by voice",cb1:"I can't pay the full $U 6,000 right now…",
     cb2:'No worries. I can settle today for <span class="hl">$U 5,700</span>, or <span class="hl">3 payments of $U 1,900</span>. Which works?',
-    cb3:"Deal, 3 payments.",cb4:"Done! I'll send the payment link",cb5:"✓ Arrangement logged · pushed to the ERP",
+    cb3:"Deal, 3 payments.",cb4:"Done! I'll send the payment link",cb5:"✓ Payment arrangement logged",
     vey:"Video",vh:"See MV Kobra AI in action",vl:"Watch it call, negotiate over WhatsApp, and close a payment arrangement — start to finish, no cuts.",
     vry:"Real recording, no cuts",vsy:"The suite, recorded live",vsl:"The new modules, actually running: conversational board, data governance, custom measures, AutoML, logistics and projects. Subtitles in all three languages.",vrl:"This isn't an animation: it's the real platform, recorded with no cuts — origination with score and reasons, prioritized portfolio with per-debtor script, agenda, agents, and the AI assistant answering live.",
-    pey:"The platform",ph:"Everything your best agent does, without ever sleeping",
+    pey:"The platform",ph:"Everything your best agent does, at scale",
     pl:"MV Kobra AI answers, negotiates and logs every case, turning each contact into a concrete result — over whichever channel your customer prefers.",
-    f1t:"AI voice agent",f1p:"Calls by phone and negotiates with a natural voice. Connects to your PBX —Avaya, Genesys, Cisco, Asterisk/3CX— or straight over Twilio, without replacing your telephony. The telephony account stays in your name and we don't resell minutes: you pay usage straight to your provider, no middleman. Up to 50 calls at once, 24/7.",
-    f2t:"WhatsApp negotiator",f2p:"The same agent closes by chat, sends the payment link and logs everything itself.",
+    f1t:"AI voice agent",f1p:"Calls by phone and negotiates with a natural voice, over Twilio. The telephony account stays in your name and we don't resell minutes: you pay usage straight to your provider. Up to 50 conversations at once per server, within the hours, holidays and caps your contact policy sets. The copilot also listens to your agents' calls on PBXs with SIPREC (Avaya bridge included).",
+    f2t:"WhatsApp negotiator",f2p:"The same agent negotiates over chat and logs the arrangement; the debtor pays through the payment portal, with a link or QR code.",
     f3t:"Copilot for humans",f3p:"Detects the customer's mood and tells the agent what to say, in real time.",
-    f7t:"A validated collection forecast",f7p:"It projects how much you will collect over the coming days using the real shape of your week: the strong days, the slow ones and the payday surge. It picks the best model on one stretch of your history and measures it on another it never used to choose, so the number you see has already passed a test it did not write itself.",f7a:"Competes against TimesFM, Google's foundation model",f7b:"Every forecast ships with its measured error",f8t:"Data freshness, in plain sight",f8p:"For every table the program uses: when it was loaded, what date the data is from, how many rows it has and whether it arrived late. A dashboard on stale data does not look broken — it looks exactly like a correct one, and that is the meeting where someone decides on an expired snapshot.",f9t:"Exportable technical memo",f9p:"The whole pipeline explained twice: in technical terms for whoever reads the code and in plain language for whoever signs the purchase, in order, including what each stage does NOT do. Downloads as HTML, Word or PDF, in Spanish, English or Portuguese.",f10t:"It installs wherever they let you",f10p:"Cloud, a Windows installer, or a portable folder that runs without administrator rights and never touches the registry: the option for the client's VM or a corporate laptop. Before installing, a diagnostic tells you whether that machine will let it run, and what to ask IT for if it will not.",f10a:"Data stays inside the folder and leaves with it",f10b:"No internet: everything runs on the machine itself",vnuevo:"New in the platform: a collection forecast validated against a blind stretch of your own history, per-table data freshness, an exportable technical memo in three languages, and portable installation for the client's VM; on top of accounts receivable, computed, and the debtor payment portal.",
+    f7t:"A validated collection forecast",f7p:"It projects how much you will collect over the coming days using the real shape of your week: the strong days, the slow ones and the payday surge. It picks the best model on one stretch of your history and measures it on another it never used to choose, so the number you see has already passed a test it did not write itself.",f7a:"Competes against TimesFM, Google's foundation model",f7b:"Every forecast ships with its measured error",f8t:"Data freshness, in plain sight",f8p:"For every table the program uses: when it was loaded, what date the data is from, how many rows it has and whether it arrived late. A dashboard on stale data does not look broken — it looks exactly like a correct one, and that is the meeting where someone decides on an expired snapshot.",f9t:"Exportable technical memo",f9p:"The whole pipeline explained twice: in technical terms for whoever reads the code and in plain language for whoever signs the purchase, in order, including what each stage does NOT do. Downloads as HTML, Word or PDF, in Spanish, English or Portuguese.",f10t:"It installs wherever they let you",f10p:"Cloud, a Windows installer, or a portable folder that runs without administrator rights and never touches the registry: the option for the client's VM or a corporate laptop. Before installing, a diagnostic tells you whether that machine will let it run, and what to ask IT for if it will not.",f10a:"Data stays inside the folder and leaves with it",f10b:"Analysis and scoring run offline; voice, WhatsApp and AI need a connection",vnuevo:"New in the platform: a collection forecast validated against a blind stretch of your own history, per-table data freshness, an exportable technical memo in three languages, and portable installation for the client's VM; on top of accounts receivable, computed, and the debtor payment portal.",
     f4t:"ERP integration",f4p:"Every result — paid, arrangement, informed — syncs to your ERP or database (PostgreSQL, MySQL, SQL Server, or SQLite) via REST API or a direct SQL connection.",f4a:"CSV · Excel · JSON",f4b:"REST API (Bearer) or SQL",
     f6t:"Accounts receivable, computed",f6p:"Aging report, DSO, collection effectiveness, payment reconciliation and detection of duplicate or misapplied payments — on your real portfolio, without pasting tables anywhere. These are calculations: the same data always yields the same number, which is why they hold up at month-end close.",f6a:"Reconciles a payment against your open invoices",f6b:"If more than one match is possible, it says so and does not pick",f5t:"Debtor payment portal",f5p:"Centralized collections: the debtor signs in with a QR code, a payment link, or a user and code, sees their outstanding invoices and pays in full or partially by bank transfer or MercadoPago. Every payment is posted automatically to your ERP/CRM (webhook + API).",
-    ey3:"Plans",st3:"Pick your plan and start today",sl3:"Reference price in US dollars; charged in Uruguayan pesos (MercadoPago, card or bank transfer) at the day's exchange rate. Once the payment clears you download the program with everything included and your licence is issued right there: even if you close the tab or lose signal, it is not lost — we get it to you anyway.",
+    ey3:"Plans",st3:"Pick your plan and start today",sl3:"Reference price in US dollars; charged in Uruguayan pesos (MercadoPago, card or bank transfer) at the day's exchange rate. Once the payment clears you download the program with everything included and your licence is issued right there: even if you close the tab or lose signal, it is not lost — we get it to you anyway. You connect the AI with your own account (Claude, ChatGPT, Gemini or Grok) and pick the model: you pay usage straight to your provider, with no markup from us.",
     p0t:"Basic",p0w:"Start small, no big upfront payment.",p0per:"300 cases included",p0uyu:"≈ $U 3,960/mo · charged in Uruguayan pesos",p0a:"Voice · WhatsApp · copilot · ERP · data engineering",p0b:"No technical setup",p0c:"Monthly quota · no lock-in",p0d:"Ideal for SMBs and small firms",p0mod:"Suite modules: from Pro up",p0cta:"Start with Basic",
-    p1t:"Starter",p1w:"Bring your own APIs. Ideal for technical teams.",p1per:"license + US$49/mo support",p1uyu:"≈ $U 27,600 + $U 1,960/mo · charged in Uruguayan pesos",p1a:"Full PC app",p1b:"Voice · WhatsApp · copilot · ERP · data engineering",p1c:"Use your own keys",p1d:"Updates included",p1mod:"Suite: Data governance + Custom KPIs",p1cta:"Buy Starter",
-    poptag:"Recommended",p2t:"Pro · All-inclusive",p2w:"Open and use. No technical setup.",p2per:"+ usage · 1,000 cases included",p2uyu:"≈ $U 13,960/mo · charged in Uruguayan pesos",p2a:"AI APIs included · no keys of your own",p2b:"Neural voice included (no per-min cost)",p2c:"Monthly quota + overage per case",p2d:"Priority support",p2mod:"Suite: Data governance",p2cta:"Subscribe to Pro",
+    p1t:"Starter",p1w:"One-year licence. Ideal for technical teams.",p1per:"license + US$49/mo support (1st month included with purchase)",p1uyu:"≈ $U 27,600 + $U 1,960/mo · charged in Uruguayan pesos",p1a:"Full PC app",p1b:"Voice · WhatsApp · copilot · ERP · data engineering",p1c:"Use your own keys",p1d:"Updates included",p1mod:"Suite: Data governance + Custom KPIs",p1cta:"Buy Starter",p1ren:"Already on Starter? Pay this month's support (US$49)",
+    poptag:"Recommended",p2t:"Pro · Full product",p2w:"The whole product, with priority support.",p2per:"1,000 cases included per month",p2uyu:"≈ $U 13,960/mo · charged in Uruguayan pesos",p2a:"Your AI of choice: Claude, ChatGPT, Gemini or Grok, with the model you want",p2b:"Neural voice ready to call · Twilio bills minutes and voice on your account",p2c:"No extra charge per case",p2d:"Priority support",p2mod:"Suite: Data governance",p2cta:"Subscribe to Pro",
     p3t:"Enterprise",p3w:"Banks, large firms.",p3amt:"Custom",p3per:"from US$1,500/mo",p3uyu:"≈ from $U 60,000/mo · charged in Uruguayan pesos",p3a:"Unlimited users · SSO",p3b:"Hash-chained audit log",p3c:"Custom ERP · SLA",p3d:"Dedicated onboarding",p3mod:"Full suite: Governance + Custom KPIs + AutoML",p3cta:"Talk to sales",msueltos:"Modules sold separately",msueltossub:"They work on any plan, even the smallest. If your business is not collections, you buy only what you need.",mlogt:"Logistics and restocking",mloga:"What to discount, without breaking your margin",mlogb:"What to reorder before you run out of stock",mlogc:"What to reprice and which customer to win back",mlogcta:"Buy Logistics",mprot:"Projects",mproa:"Portfolio health across six dimensions",mprob:"Backlog ranked by expected value",mproc:"Budget alert before hitting 100%",mprocta:"Buy Projects",
     paylead:"Payment methods:",payb1:"Bank transfer",paysec:"Secure payment · money lands in your configured account",
-    dey:"Live demo",bandt:"Try MV Kobra AI right now",bandp:"Open the interactive dashboard and see how it prioritizes the portfolio, negotiates and logs every case.",bandcta:"▶ Open the demo",
+    dey:"Live demo",bandt:"Let's look at MV Kobra AI on your portfolio",bandp:"A live, one-on-one demo with your numbers and your questions.",bandcta:"Request a demo",
     eyr:"Trust",str:"Reviews and verifiable commitments",
     slr:"We'd rather show you little and true than a lot and invented. These are the commitments you can check yourself, and real customer reviews (none public yet).",
     tb1t:"Law 18.331 (Uruguay)",tb1p:"Personal data handling follows Uruguay's data-protection law.",
     tb2t:"LGPD reference (Brazil)",tb2p:"For customers in Brazil, data handling uses the LGPD as a reference.",
     tb3t:"100% synthetic demo data",tb3p:"Everything you see in the demo is generated by the product itself — not real customers.",
     tb4t:"Payment goes straight to your account",tb4p:"Every charge (MercadoPago/card/PayPal) lands directly in the account you configure, never through a third party.",
-    rsubt:"Customer reviews",rvacio:"We don't have public customers yet — be the first to leave a review after the pilot.",
+    rsubt:"Customer reviews",rvacio:"The first reviews will come from the founding customers, with their pilot numbers against the control group.",
     rcta:"Leave my review",rhint:"Opens your email app; we publish it after verifying.",
-    eyc:"Contact",stc:"Contact box",slc:"Have a question or want a demo? Fill out the form: your email opens with the subject and question ready to send to vieraschiavi@gmail.com.",
-    cfn:"Name",cfe:"Your email",cft:"Phone",cfa:"Subject",cfp:"Question / inquiry",cfb:"Send inquiry",cfh:"Opens your email app with the message ready.",
+    eyc:"Contact",stc:"Contact box",slc:"Have a question? Write it here: it reaches us by email and we reply to the address you leave.",
+    cfn:"Name",cfe:"Your email",cft:"Phone",cfa:"Subject",cfp:"Question / inquiry",cfb:"Send inquiry",cfh:"We only use your details to reply to you.",
     regey:"Free demo · 3 days",regt:"Activate your full demo",regsub:"Sign up and try the full MV Kobra AI for 3 days. No card.",regemp:"Company",regcta:"Activate 3-day demo",regnote:"By signing up you agree to receive information from MV Kobra AI.",
     legal:"MV Kobra AI · Smart Collections. AI-assisted debt-collection management platform. 100% synthetic demo data; metrics shown are illustrative of the product.",
-    mvsw:'MV Kobra AI is the flagship product of <b>MV Software</b>, a software company from Uruguay building for Latin America and the world.'
+    mvsw:'MV Kobra AI is the flagship product of <b>MV Software</b>, a software company from Uruguay building for Latin America and the world.',
+    bandagenda:"or pick a 20-minute slot",
+    faq1q:"What if the AI mistreats my customers?",
+    faq1a:"You set the maximum discount and the installments: the agent never offers more. In the automatic campaign it respects the calling window, holidays, frequency caps and the Do Not Contact list. If the debtor asks for a person, it closes politely and flags the case for an agent to pick up. And before you decide you can watch the film: a real call with synthetic data, no cuts.",
+    faq2q:"Who does it call first?",
+    faq2a:"Whoever leaves the most expected money today: it ranks the portfolio by payment probability × balance, net of the discount it would offer, and before anything else it goes back to promises that lapsed unpaid. It does not call by age of debt or alphabetically.",
+    faq3q:"Does my data leave my company?",
+    faq3a:"Portfolio analysis, scoring, prioritisation and logging run on your machine, even offline. Calls, WhatsApp and AI-written replies do use the internet: the conversation goes through Twilio and the AI provider you configure, on accounts in your name.",
+    faq4q:"What do I need to get started?",
+    faq4a:"Your portfolio in Excel, CSV or a SQL query, and a Twilio account in your name for calls (plus WhatsApp Business if you want that channel). It installs on Windows, as a portable folder that needs no admin rights, or in the cloud.",
+    faq5q:"Does it connect to my phone system and my software?",
+    faq5a:"The agent calls over Twilio. The copilot listens to your agents' calls on PBXs with SIPREC (Avaya bridge included). Cases export to your ERP as CSV, Excel, via API or SQL (PostgreSQL, MySQL, SQL Server, SQLite), and portal payments are applied automatically via webhook or API.",
+    faq6q:"Does it work outside Uruguay?",
+    faq6a:"Yes: the platform is in Spanish, Portuguese and English and prices show in your reference currency. The contact policy ships configured for Uruguay (calling window, holidays and caps) and is adjusted for your country with your legal advisor before any calls go out.",
+    faq7q:"How much is it, and is there a lock-in?",
+    faq7a:"From US$99 per month with 300 cases included, no lock-in: each month is paid separately, with no automatic debit. It is charged in Uruguayan pesos via MercadoPago, card or bank transfer. The plans and what each one includes are in the Plans section.",
+    faq8q:"How do I know it works before committing?",
+    faq8a:"Through the Founding Customers Program: we randomly set aside part of your portfolio, which is not loaded into Kobra, and after 30 days we compare contact, promises, compliance and recovery against that control group. If it doesn't beat it, you don't pay the second month.",
+    fey:"Founding Customers Program",
+    fh:"We're looking for 5 founding customers.",
+    fquedan:"Open spots",
+    fde:"of",
+    fl:"We're new and don't have public case studies yet. That's why we propose a pilot that is measured properly: against a control group from your own portfolio.",
+    ff1t:"What you get",
+    ff1p:"A 30-day pilot of the Pro plan at the Basic price, with setup and integration included, and a fixed price in pesos for 12 months if you continue.",
+    ff2t:"How it's measured",
+    ff2p:"Before starting we randomly set aside part of your portfolio, which is not loaded into Kobra. After 30 days we compare contact, promises, compliance and recovery between the two groups. The KPIs are signed off before we start, not after seeing the numbers.",
+    ff3t:"The guarantee",
+    ff3p:"If Kobra doesn't beat the control group, you don't pay the second month.",
+    ff4t:"What we ask in return",
+    ff4p:"With your permission: a case study with the numbers, a testimonial, and taking one reference call from another prospect.",
+    fcta:"Apply as a founder",
+    fwa:"Ask on WhatsApp",
+    fagotado:"All 5 spots are taken. Leave your details in the contact box and we'll let you know when the next group opens.",
+    faqey:"Frequently asked questions",
+    faqh:"What people ask us before a demo",
+    fagenda:"Book 20 minutes"
   }
 };
 // Traduccion: los dos innerHTML de abajo son HTML PROPIO Y ESTATICO. `ORIG`
@@ -943,16 +1110,47 @@ document.querySelectorAll('[data-pay]').forEach(function(btn){
   });
 });
 var CONTACT_TO="vieraschiavi@gmail.com";
+// Buzón de contacto: va a /api/solicitar-demo (tipo "consulta"), que lo manda
+// por mail y lo deja registrado con la campaña de origen. Antes abría el
+// cliente de correo (`mailto:`): quien usa Gmail en el navegador —casi todos—
+// no mandaba nada, y del que sí mandaba no quedaba registro.
+var MSJ_FORM={
+  es:{falta:'Completá tu nombre, tu mail y la consulta.',mail:'Revisá el mail: parece que le falta algo.',
+      envio:'Enviando…',ok:'¡Gracias! Te respondemos a ',err:'No pudimos enviarla desde acá. Escribinos a ',
+      lim:'Demasiados envíos desde esta conexión. Probá en un rato o escribinos a '},
+  pt:{falta:'Preencha seu nome, seu e-mail e a dúvida.',mail:'Confira o e-mail: parece que falta algo.',
+      envio:'Enviando…',ok:'Obrigado! Respondemos em ',err:'Não conseguimos enviar daqui. Escreva para ',
+      lim:'Muitos envios desta conexão. Tente daqui a pouco ou escreva para '},
+  en:{falta:'Please fill in your name, email and question.',mail:'Check the email: something seems missing.',
+      envio:'Sending…',ok:'Thanks! We will reply to ',err:"We couldn't send it from here. Email us at ",
+      lim:'Too many submissions from this connection. Try again later or email us at '}
+};
 var cform=document.getElementById('cform');
 if(cform){cform.addEventListener('submit',function(e){
   e.preventDefault();
+  var m=MSJ_FORM[CUR_LANG]||MSJ_FORM.es;
+  var estado=document.getElementById('cestado');
+  var btn=document.getElementById('cfbtn');
+  function avisar(txt,clase,conMail){
+    estado.className='cestado '+clase;
+    estado.textContent=txt;
+    if(conMail){var a=document.createElement('a');a.href='mailto:'+CONTACT_TO;a.textContent=CONTACT_TO;estado.appendChild(a);}
+  }
   var d=new FormData(cform);
-  var nombre=(d.get('nombre')||'').trim(),email=(d.get('email')||'').trim(),tel=(d.get('tel')||'').trim(),
-      asunto=(d.get('asunto')||'').trim(),pregunta=(d.get('pregunta')||'').trim();
-  var subject="[MV Kobra AI] "+(asunto||'Consulta');
-  var body=(pregunta||'')+"\n\n----------------------------\nDatos de contacto\n"+
-           "Nombre: "+(nombre||'-')+"\nEmail: "+(email||'-')+"\nTeléfono: "+(tel||'-')+"\nEnviado desde: landing MV Kobra AI";
-  window.location.href="mailto:"+CONTACT_TO+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  var datos={tipo:'consulta',nombre:(d.get('nombre')||'').trim(),email:(d.get('email')||'').trim(),
+    telefono:(d.get('tel')||'').trim(),asunto:(d.get('asunto')||'').trim(),mensaje:(d.get('pregunta')||'').trim(),
+    pagina:location.pathname,utm:(window.kobraUtm?window.kobraUtm():{})};
+  if(!datos.nombre||!datos.email||!datos.mensaje){avisar(m.falta,'err');return;}
+  if(datos.email.indexOf('@')<0){avisar(m.mail,'err');return;}
+  btn.disabled=true;avisar(m.envio,'');
+  fetch('/api/solicitar-demo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(datos)})
+    .then(function(r){
+      btn.disabled=false;
+      if(r.ok){cform.reset();avisar(m.ok+datos.email+'.','ok');
+        if(window.kobraEvento)window.kobraEvento('consulta_enviada',{pagina:location.pathname});return;}
+      avisar(r.status===429?m.lim:m.err,'err',true);
+    })
+    .catch(function(){btn.disabled=false;avisar(m.err,'err',true);});
 });}
 
 // Reseñas: lista real desde resenas.json (arranca vacía a propósito — cero contenido inventado;

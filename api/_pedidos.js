@@ -98,6 +98,11 @@ async function guardar(datos) {
     email: datos.email,
     empresa: datos.empresa,
     pais: datos.pais,
+    // Qué pidió y de qué campaña vino ("linkedin/dm/fundadores-2027q1"). Son
+    // las dos columnas que necesita el tablero semanal para saber qué canal
+    // trae demos; van cortas porque el almacén se poda por bytes.
+    tipo: datos.tipo || "demo",
+    origen: (datos.origen || "directo").slice(0, 60),
   };
   try {
     const lista = podar([...(await listar()), entrada]);

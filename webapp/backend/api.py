@@ -2219,7 +2219,18 @@ def campana_plan(u: Usuario = Depends(usuario_actual), limite: int = 50,
     g_vacio = {"total": 0, "con_historial": 0, "contactos": [], "bloqueo": None}
     if g is None or g.empty or "fecha_gestion" not in g.columns:
         return g_vacio
-    completo = kcam.plan_contacto_hoy(g, scored=_scored(u.empresa),
+    # Con la cartera de DEMOSTRACIÓN, "hoy" se ancla al final de su historial
+    # sintético. Con el reloj de pared, la ventana de 90 días de
+    # contactabilidad se vació sola cuando el calendario pasó el último mes
+    # generado (junio 2026): desde septiembre la demo mostraba cero canales
+    # elegidos por historial — el producto parecía roto por una fecha. El
+    # horario legal (`ahora`) sigue siendo el reloj real. Con la cartera real
+    # no se toca nada: ahí "hoy" es hoy.
+    hoy = None
+    if _modo_cartera(u.empresa) == "demo":
+        ultima = pd.to_datetime(g["fecha_gestion"], errors="coerce").max()
+        hoy = ultima.date() if pd.notna(ultima) else None
+    completo = kcam.plan_contacto_hoy(g, hoy=hoy, scored=_scored(u.empresa),
                                       solo_contactables=False)
     if completo is None or completo.empty:
         return g_vacio
@@ -2848,7 +2859,7 @@ def proveedor_ia_estado(u: Usuario = Depends(_admin_de_la_instalacion)):
     /actualizar_modelos para refrescarlo contra la API del proveedor)."""
     kconfig.aplicar()
     return {"proveedor": kllm.proveedor_activo(), "proveedores": list(kllm.PROVEEDORES),
-            "claves_configuradas": {p: kllm.disponible(proveedor=p) for p in kllm.PROVEEDORES},
+            "claves_configuradas": {p: kllm.clave_propia(p) for p in kllm.PROVEEDORES},
             "modelos": {p: {"activo": kllm.modelo_de(p),
                             "disponibles": kllm.modelos_disponibles(p),
                             "actualizado": kllm.fecha_actualizacion_modelos(p)}

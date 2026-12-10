@@ -341,3 +341,21 @@ test("sin privada Y sin secreto: no se inventa una licencia", async () => {
   assert.equal(r.body.license, null,
     "sin con qué firmar hay que avisar, no emitir algo que la app rechazaría");
 });
+
+test("pago de soporte mensual aprobado: approved sin licencia y marcado como servicio", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.LICENSE_SECRET = CLAVE_LICENCIA_PRUEBA;
+  mockFetch(async () => ({
+    ok: true,
+    json: async () => ({
+      status: "approved", metadata: { plan: "soporte_starter" },
+      external_reference: REF, payer: { email: "cliente@ejemplo.com" },
+    }),
+  }));
+  const vp = require("./verify-payment");
+  const r = res();
+  await vp(req({ payment_id: "9100", ref: REF }), r);
+  assert.equal(r.body.approved, true);
+  assert.equal(r.body.servicio, true);
+  assert.equal(r.body.license, null, "un pago de soporte no puede emitir (ni pisar) una licencia");
+});

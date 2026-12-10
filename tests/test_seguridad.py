@@ -302,16 +302,28 @@ def test_la_landing_manda_csp_y_las_demas_cabeceras(vercel):
         assert esperada in claves, f"la landing no manda {esperada}"
 
 
+# Excepción decidida a conciencia (diciembre 2026, estrategia comercial): la
+# medición de campañas necesita Google Analytics 4, Microsoft Clarity y el
+# Insight Tag de LinkedIn, que solo existen como scripts de terceros.
+# `landing/marketing.js` los carga ÚNICAMENTE si el dueño puso el ID en
+# `landing/marketing-config.js` (vacío de fábrica). Se permiten estos cuatro
+# hosts exactos y ninguno más: ni comodines, ni CDN, ni http.
+ANALITICA_PERMITIDA = {"https://www.googletagmanager.com", "https://www.clarity.ms",
+                       "https://scripts.clarity.ms", "https://snap.licdn.com"}
+
+
 def test_la_csp_no_permite_scripts_de_otros_dominios(vercel):
-    """Todo el JS del sitio es local (no hay CDN): la CSP puede y debe
-    bloquear cualquier script externo."""
+    """Todo el JS propio del sitio es local (no hay CDN): la CSP bloquea
+    cualquier script externo salvo la analítica opcional listada arriba."""
     csp = next(h["value"] for h in vercel["headers"][0]["headers"]
                if h["key"] == "Content-Security-Policy")
     m = re.search(r"script-src ([^;]+)", csp)
     assert m, "la CSP no define script-src"
     fuentes = m.group(1).split()
     externos = [f for f in fuentes if f.startswith(("http://", "https://", "*"))]
-    assert not externos, f"la CSP admite scripts externos: {externos}"
+    fuera_de_lista = sorted(set(externos) - ANALITICA_PERMITIDA)
+    assert not fuera_de_lista, f"la CSP admite scripts externos no decididos: {fuera_de_lista}"
+    assert not any("*" in f for f in fuentes), "comodín en script-src"
     assert "object-src 'none'" in csp
     assert "base-uri 'self'" in csp
 

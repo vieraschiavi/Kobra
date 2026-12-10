@@ -398,3 +398,64 @@ test("aviso: sin país/IP en las cabeceras, el mail sale igual", async () => {
   assert.equal(r.statusCode, 200);
   assert.equal(mails.length, 1, "la falta de geo no puede tumbar el aviso");
 });
+
+// --- Starter: licencia + soporte mensual ------------------------------------
+// La tarjeta dice "licencia + US$49/mes de soporte (el 1.º mes va con la
+// compra)" y el checkout cobraba solo los US$690.
+
+test("Starter cobra la licencia Y el 1.er mes de soporte, como dice la tarjeta", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.MP_CURRENCY = "UYU";
+  process.env.MP_TASA_UYU = "40";
+  let pref = null;
+  mockFetch(async (url, opts) => {
+    pref = JSON.parse(opts.body);
+    return { ok: true, json: async () => ({ init_point: "https://mp/pagar/st" }) };
+  });
+  const checkout = require("./checkout");
+  const r = res();
+  await checkout(req({ plan: "starter" }), r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(pref.items.length, 2);
+  assert.deepEqual(pref.items.map((i) => i.unit_price), [690 * 40, 49 * 40]);
+  assert.ok(pref.items.every((i) => i.currency_id === "UYU" && i.quantity === 1));
+  assert.equal(pref.metadata.plan, "starter");
+});
+
+test("el soporte mensual de Starter se compra solo, por US$49", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.MP_CURRENCY = "USD";
+  let pref = null;
+  mockFetch(async (url, opts) => {
+    pref = JSON.parse(opts.body);
+    return { ok: true, json: async () => ({ init_point: "https://mp/pagar/sop" }) };
+  });
+  const checkout = require("./checkout");
+  const r = res();
+  await checkout(req({ plan: "soporte_starter" }), r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(pref.items.length, 1);
+  assert.equal(pref.items[0].unit_price, 49);
+  assert.equal(pref.metadata.plan, "soporte_starter");
+});
+
+test("los planes que no traen extras siguen siendo un solo ítem", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  let pref = null;
+  mockFetch(async (url, opts) => {
+    pref = JSON.parse(opts.body);
+    return { ok: true, json: async () => ({ init_point: "https://mp/x" }) };
+  });
+  const checkout = require("./checkout");
+  await checkout(req({ plan: "basico" }), res());
+  assert.equal(pref.items.length, 1);
+});
+
+test("una clave heredada de Object.prototype no es un plan comprable", async () => {
+  const checkout = require("./checkout");
+  for (const plan of ["constructor", "__proto__", "tostring"]) {
+    const r = res();
+    await checkout(req({ plan }), r);
+    assert.equal(r.statusCode, 400, plan);
+  }
+});

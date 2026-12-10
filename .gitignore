@@ -109,3 +109,7 @@ packaging/Owner.bat
 # Muestra de voz del motor gratis (kobra/voz_clonada.py): es la voz de una
 # persona. Vive en la carpeta de datos; en desarrollo, la raíz del repo.
 /voz/
+
+# Tracker de prospectos lleno: tiene nombres, cargos y mails de personas
+# reales (PII). Se trabaja en una copia local de la plantilla y NUNCA se commitea.
+marketing/estrategia/tracker_prospectos.csv
