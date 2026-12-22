@@ -167,7 +167,7 @@
     // `programa=` es la otra forma del mismo enlace: los que ya se mandaron así
     // tienen que seguir llegando como postulación.
     var q = new URLSearchParams(location.search);
-    if ((q.get("tipo") || q.get("programa")) === "fundadores") TIPO = "fundadores";
+    if (q.get("tipo") === "fundadores" || q.get("programa") === "fundadores") TIPO = "fundadores";
   } catch (e) { TIPO = "demo"; }
   if (TIPO === "fundadores") {
     document.getElementById("titulo").textContent = "Postulate al Programa Clientes Fundadores";
