@@ -60,7 +60,6 @@ function itemsDe(plan, p) {
 function totalUsd(plan, p) {
   return extrasDe(plan).reduce((s, i) => s + i.price, p.price);
 }
-const COMPRABLES = { ...PLANS, ...MODULOS };
 const PRODUCTO = "kobra";
 // La cuenta de cobro (collector) de Mercado Pago 1007782272006 es de Uruguay (site MLU),
 // que solo acepta preferencias en UYU: mandar "USD" hace que la API rechace la preferencia

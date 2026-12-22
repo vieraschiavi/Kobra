@@ -121,8 +121,7 @@ else {
     .then(function(r){return r.json();})
     .then(function(d){
       if(d.approved && d.servicio){ showServicio(); }
-      else if(d.approved){ showOk(d.plan, d.license); }
-      if(d.approved){ showOk(d.plan, d.license, d.license_error); }
+      else if(d.approved){ showOk(d.plan, d.license, d.license_error); }
       else if(d.status==='pending' || d.status==='in_process'){ showPending(); }
       else { showFail(); }
     })

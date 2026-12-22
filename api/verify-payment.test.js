@@ -358,6 +358,8 @@ test("pago de soporte mensual aprobado: approved sin licencia y marcado como ser
   assert.equal(r.body.approved, true);
   assert.equal(r.body.servicio, true);
   assert.equal(r.body.license, null, "un pago de soporte no puede emitir (ni pisar) una licencia");
+});
+
 // --- Un pago = un período -------------------------------------------------
 let visitante = 0;
 async function verificarPago(pago) {

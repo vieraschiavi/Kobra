@@ -173,6 +173,9 @@ test("una URL de gateway sin https no se firma (la licencia viaja como Bearer)",
     assert.equal(payloadDe(sign(contrato, CLAVE_PRUEBA)).gw, undefined);
   } finally {
     if (antes === undefined) delete process.env.KOBRA_GATEWAY_URL; else process.env.KOBRA_GATEWAY_URL = antes;
+  }
+});
+
 test("la licencia cuenta desde el pago: volver a pedirla no corre el vencimiento", () => {
   const hace20Dias = new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString();
   const lic = sign({ plan: "basico", pid: "1", email: "x@y.com", desde: hace20Dias }, CLAVE_PRUEBA);
