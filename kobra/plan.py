@@ -34,10 +34,12 @@ Qué pasa al llegar al tope
   * `cupo_mensual = None`  → sin tope (Enterprise, copia del dueño, o cuando
     no hay licencia: correr desde el repo o el modo hosted no se limitan).
   * 80 % del cupo          → aviso en la app, nada se bloquea.
-  * 100 % con "excedente"  → se deja pasar y se registra el excedente (Pro y
-    Enterprise lo tienen: pagan por lo que se pasen, no se les corta).
-  * 100 % sin "excedente"  → se rechaza esa acción con un mensaje que dice
-    cuánto es el cupo y dónde se mejora el plan (Trial, Básico, Starter).
+  * 100 %                  → se rechaza esa acción con un mensaje que dice
+    cuánto es el cupo y dónde se mejora el plan. Vale para todos los planes
+    con tope (Trial, Básico, Starter, Pro): no hay excedente por gestión
+    (decisión del dueño, 10/12/2026 — nunca tuvo tarifa publicada). El
+    mecanismo `admite_excedente` queda por si algún día se vende con precio,
+    pero hoy ningún plan trae la feature "excedente".
 
 Honestidad sobre lo que esto es
 -------------------------------
@@ -221,7 +223,22 @@ def cupo() -> int | None:
 
 
 def admite_excedente() -> bool:
-    return permite("excedente")
+    """Hoy ningún plan lo trae. Se exige que lo diga la licencia Y el catálogo
+    vigente: una licencia Pro emitida antes del 10/12/2026 trae "excedente"
+    firmado adentro, y sin esto seguiría pasándose del cupo en el cliente
+    mientras el servidor ya le corta (`backend_venta.app._chequear_cupo` mira
+    el catálogo)."""
+    if not permite("excedente"):
+        return False
+    if _es_owner():
+        return True
+    c = claims()
+    try:
+        from backend_venta import licencias as klicencias
+    except Exception:
+        return False
+    cfg = klicencias.PLANES.get((c or {}).get("plan"))
+    return bool(cfg) and "excedente" in cfg["features"]
 
 
 # ---------------------------------------------------------------------------

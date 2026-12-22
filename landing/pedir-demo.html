@@ -33,6 +33,9 @@
     --texto:#E6ECF5; --suave:#93A5C0; --verde:#82C544; --rojo:#FF8A80;
   }
   * { box-sizing:border-box; }
+/* `hidden` tiene que ganarle a cualquier `display` (los .btn son inline-flex):
+   sin esto, un botón de agenda o WhatsApp sin configurar se veía igual. */
+[hidden]{display:none!important}
   body {
     margin:0; background:var(--navy); color:var(--texto);
     font-family:"Segoe UI",system-ui,-apple-system,sans-serif; line-height:1.6;
@@ -80,6 +83,8 @@
   .porque ul { margin:0; padding-left:1.1rem; }
   .porque li { margin-bottom:.3rem; }
 </style>
+<script src="/landing/marketing-config.js"></script>
+<script src="/landing/marketing.js" defer></script>
 </head>
 <body>
 <div class="hoja">
@@ -89,11 +94,14 @@
     <b>MV KOBRA <span>AI</span></b>
   </header>
 
-  <h1>Pedí una demostración en vivo</h1>
-  <p class="bajada">
+  <h1 id="titulo">Pedí una demostración en vivo</h1>
+  <p class="bajada" id="bajada">
     La hacemos uno a uno, sobre tu operación de cobranzas y con tus números en
     la mano. Escribinos y coordinamos día y hora.
   </p>
+  <!-- Aparece solo si el dueño cargó su link de agenda (marketing-config.js):
+       quien ya decidió no tiene por qué esperar un mail para elegir horario. -->
+  <p><a href="#" data-agenda hidden>¿Preferís elegir el horario ya? Agendá 20 minutos →</a></p>
 
   <div id="caja" class="caja">
     <form id="form" novalidate>
@@ -152,11 +160,25 @@
   var caja = document.getElementById("caja");
   var CONTACTO = "vieraschiavi@gmail.com";
 
+  // /pedir-demo?tipo=fundadores llega desde la sección del Programa Clientes
+  // Fundadores de la home: mismo formulario, otro título y otro asunto.
+  var TIPO = "demo";
+  try {
+    if (new URLSearchParams(location.search).get("tipo") === "fundadores") TIPO = "fundadores";
+  } catch (e) { TIPO = "demo"; }
+  if (TIPO === "fundadores") {
+    document.getElementById("titulo").textContent = "Postulate al Programa Clientes Fundadores";
+    document.getElementById("bajada").textContent =
+      "Piloto de 30 días medido contra un grupo de control de tu propia cartera. " +
+      "Dejanos tus datos y coordinamos una primera charla para ver si tu cartera encaja.";
+    btn.textContent = "Postularme";
+  }
+
   function fallar(msg) {
     err.textContent = msg;
     err.hidden = false;
     btn.disabled = false;
-    btn.textContent = "Pedir la demo";
+    btn.textContent = TIPO === "fundadores" ? "Postularme" : "Pedir la demo";
   }
 
   form.addEventListener("submit", function (e) {
@@ -164,6 +186,11 @@
     err.hidden = true;
 
     var d = {
+      // `tipo` y `utm` le dicen al dueño qué pidió y de qué campaña vino:
+      // sin eso no hay forma de saber qué canal trae demos.
+      tipo: TIPO,
+      pagina: location.pathname,
+      utm: window.kobraUtm ? window.kobraUtm() : {},
       nombre: form.nombre.value.trim(),
       empresa: form.empresa.value.trim(),
       pais: form.pais.value.trim(),
@@ -194,6 +221,7 @@
         .then(function (b) { return { ok: r.ok, status: r.status, b: b }; });
     }).then(function (x) {
       if (x.ok) {
+        if (window.kobraEvento) window.kobraEvento("pedir_demo_enviado", { tipo: TIPO });
         caja.innerHTML =
           '<div class="ok"><h2>Pedido enviado</h2>' +
           '<p>Te escribimos a <b>' + d.email.replace(/[<>&]/g, "") +

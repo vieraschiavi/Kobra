@@ -16,6 +16,7 @@
 const { sign, vencida, secretoActivo, puedeFirmar } = require("./_license");
 const { esDeKobra } = require("./_pago");
 const { limitar } = require("./_ratelimit");
+const { esServicio } = require("./_servicios");
 
 module.exports = async (req, res) => {
   // Sin esto se podía tantear payment_id a la velocidad que diera la red: es
@@ -63,6 +64,14 @@ module.exports = async (req, res) => {
     // `puedeFirmar()` y no `secret`: con RS256 configurado, `sign()` no usa el
     // secreto — preguntar por él dejaba sin licencia a quien acababa de pagar.
     const secret = secretoActivo();
+    // Un servicio (soporte mensual) no lleva licencia: el cliente ya tiene
+    // la suya. `servicio: true` le dice a /descarga que muestre el
+    // comprobante en vez de esperar una licencia que nunca va a llegar.
+    if (approved && esServicio(plan)) {
+      res.status(200).json({ approved: true, status: data.status, plan: plan,
+                             license: null, servicio: true });
+      return;
+    }
     if (approved && puedeFirmar()) {
       try {
         license = sign({

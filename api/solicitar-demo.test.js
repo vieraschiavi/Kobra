@@ -362,3 +362,85 @@ test("el id del pedido viaja en el mail, no en la respuesta al visitante",
       r0.restaurar();
     }
   });
+
+// ---------------------------------------------------------------------------
+// Los tres formularios del sitio y la atribución por UTM
+// ---------------------------------------------------------------------------
+// El buzón de la home abría `mailto:` —sin cliente de correo configurado no
+// salía nada— y ningún pedido decía de qué campaña venía, así que el tablero
+// de la estrategia comercial no podía saber qué canal trae demos.
+test("una consulta del buzón llega con nombre, mail y pregunta, sin pedir empresa", async () => {
+  const h = cargar();
+  process.env.RESEND_API_KEY = "re_prueba";
+  const reg = red();
+  try {
+    const r = res();
+    await h(req({ tipo: "consulta", nombre: "Ana", email: "ana@estudio.uy",
+                  asunto: "Precio en pesos", mensaje: "¿Hay precio fijo en pesos?",
+                  telefono: "099 000 000" }), r);
+    assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+    const mail = reg.mails[0];
+    assert.ok(mail.subject.startsWith("Consulta · Precio en pesos · Ana"), mail.subject);
+    assert.ok(mail.text.includes("¿Hay precio fijo en pesos?"));
+    assert.ok(mail.text.includes("099 000 000"));
+    assert.ok(!mail.text.includes("Empresa:"), "una consulta no tiene empresa: no se imprime vacía");
+  } finally { reg.restaurar(); }
+});
+
+test("una consulta sin la pregunta no se manda", async () => {
+  const h = cargar();
+  const r = res();
+  await h(req({ tipo: "consulta", nombre: "Ana", email: "ana@estudio.uy" }), r);
+  assert.equal(r.statusCode, 400);
+  assert.deepEqual(r.body.campos, ["mensaje"]);
+});
+
+test("la postulación a Fundadores exige empresa y país, y se distingue en el asunto", async () => {
+  const h = cargar();
+  process.env.RESEND_API_KEY = "re_prueba";
+  const reg = red();
+  try {
+    const sinEmpresa = res();
+    await h(req({ tipo: "fundadores", nombre: "Ana", email: "ana@estudio.uy" }), sinEmpresa);
+    assert.equal(sinEmpresa.statusCode, 400);
+    const r = res();
+    await h(req({ ...COMPLETO, tipo: "fundadores" }), r);
+    assert.equal(r.statusCode, 200);
+    assert.ok(reg.mails[0].subject.startsWith("Fundadores · Cobranzas SA"), reg.mails[0].subject);
+  } finally { reg.restaurar(); }
+});
+
+test("un tipo desconocido se trata como pedido de demo, no se cuela", async () => {
+  const h = cargar();
+  const r = res();
+  await h(req({ tipo: "__proto__", nombre: "Ana", email: "ana@estudio.uy" }), r);
+  assert.equal(r.statusCode, 400);
+  assert.deepEqual(r.body.campos, ["empresa", "pais"]);
+});
+
+test("la UTM viaja al mail y al registro, limpia y corta", async () => {
+  const h = cargar({ almacen: true });
+  process.env.RESEND_API_KEY = "re_prueba";
+  const reg = red();
+  try {
+    const r = res();
+    await h(req({ ...COMPLETO, pagina: "/pedir-demo",
+                  utm: { source: "linkedin", medium: "dm", campaign: "fundadores-2027q1",
+                         content: "li-post-03<script>", term: "x".repeat(500),
+                         otra: "no-va" } }), r);
+    assert.equal(r.statusCode, 200);
+    const mail = reg.mails[0].text;
+    assert.ok(mail.includes("Origen:  linkedin/dm/fundadores-2027q1 · pieza li-post-03script"), mail);
+    assert.ok(!mail.includes("<script>") && !mail.includes("no-va"));
+    assert.ok(mail.includes("Página:  /pedir-demo"));
+    assert.equal(reg.guardado.at(-1).origen, "linkedin/dm/fundadores-2027q1");
+    assert.equal(reg.guardado.at(-1).tipo, "demo");
+  } finally { reg.restaurar(); }
+});
+
+test("sin UTM el origen queda como directo", () => {
+  const h = cargar();
+  assert.equal(h.etiquetaOrigen(h.utmLimpia(undefined)), "directo");
+  assert.equal(h.etiquetaOrigen(h.utmLimpia("linkedin")), "directo");
+  assert.equal(h.utmLimpia({ source: "a".repeat(200) }).source.length, 80);
+});
