@@ -14,8 +14,19 @@
 // solos.
 const { limitar } = require("./_ratelimit");
 const pedidos = require("./_pedidos");
+const origenes = require("./_origen");
 
 const DESTINO = "vieraschiavi@gmail.com";
+const MAX = { nombre: 120, empresa: 120, pais: 60, email: 160, mensaje: 1500 };
+// Programas comerciales que el formulario puede declarar (`?programa=` en la
+// URL de /pedir-demo). Lista cerrada: lo que no esté acá se ignora, así el
+// asunto del mail no lo escribe el visitante.
+const PROGRAMAS = { fundadores: "Programa Clientes Fundadores" };
+
+/** Clave de programa conocida, o "" si no vino o no existe. */
+function programa(v) {
+  const k = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return Object.prototype.hasOwnProperty.call(PROGRAMAS, k) ? k : "";
 const MAX = { nombre: 120, empresa: 120, pais: 60, email: 160, mensaje: 1500,
               asunto: 140, telefono: 40, pagina: 120 };
 
@@ -109,6 +120,10 @@ module.exports = async function handler(req, res) {
     pagina: campo(b.pagina, MAX.pagina),
     origen: etiquetaOrigen(utm),
   };
+  // De qué campaña vino y a qué programa se postula. No son obligatorios:
+  // un pedido sin atribución es un pedido igual.
+  const origen = origenes.normalizar(b.origen);
+  const prog = programa(b.programa);
 
   const faltan = TIPOS[tipo].obligatorios.filter((k) => !datos[k]);
   if (faltan.length) {
@@ -128,7 +143,8 @@ module.exports = async function handler(req, res) {
   //
   // `guardar` nunca levanta: si el almacén no está configurado o falla,
   // devuelve null y el pedido sigue su camino igual.
-  const id = await pedidos.guardar(datos);
+  const id = await pedidos.guardar({ ...datos, origen: origenes.compacto(origen),
+                                     programa: prog });
   if (!id) {
     console.error("solicitar-demo: no se pudo registrar el pedido de",
                   datos.email, "| solo queda el mail");
@@ -152,6 +168,13 @@ module.exports = async function handler(req, res) {
     consulta: "Consulta desde la web de MV Kobra AI",
   }[tipo];
   const cuerpo =
+    "Pedido de demo de MV Kobra AI\n\n" +
+    (prog ? `Programa: ${PROGRAMAS[prog]}\n\n` : "") +
+    `Nombre:  ${datos.nombre}\n` +
+    `Empresa: ${datos.empresa}\n` +
+    `País:    ${datos.pais}\n` +
+    `Mail:    ${datos.email}\n` +
+    `Origen:  ${origenes.resumen(origen)}\n\n` +
     encabezado + "\n\n" +
     fila("Nombre: ", datos.nombre) +
     fila("Empresa:", datos.empresa) +
@@ -182,6 +205,8 @@ module.exports = async function handler(req, res) {
         // `reply_to` con el mail del prospecto: contestás desde tu casilla y
         // le llega a él, sin copiar y pegar la dirección.
         reply_to: datos.email,
+        subject: (prog === "fundadores" ? "[Fundadores] " : "") +
+                 `Demo · ${datos.empresa} (${datos.pais}) · ${datos.nombre}`,
         subject: asunto,
         text: cuerpo,
       }),
@@ -207,5 +232,8 @@ module.exports = async function handler(req, res) {
 module.exports.campo = campo;
 module.exports.pareceMail = pareceMail;
 module.exports.DESTINO = DESTINO;
+module.exports.remitente = remitente;
+module.exports.programa = programa;
+module.exports.PROGRAMAS = PROGRAMAS;
 module.exports.utmLimpia = utmLimpia;
 module.exports.etiquetaOrigen = etiquetaOrigen;
