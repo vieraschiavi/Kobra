@@ -88,12 +88,17 @@ def _prob_proxy(row):
     return 1 / (1 + np.exp(-z))
 
 
-def generar(seed=42, gestiones_por_gestor_mes=42, cartera=None):
+def generar(seed=42, gestiones_por_gestor_mes=42, cartera=None, meses=None):
     """`cartera=None` lee la del repo; pasarla permite generar el historial
     para OTRA cartera (los escenarios de demo la pasan scoreada). Tiene que
     traer: id_deudor, monto_deuda, dias_mora, tramo_mora, segmento, producto,
     departamento, score_buro y contactabilidad — el esquema del generador
-    canónico, que la cartera scoreada ya cumple."""
+    canónico, que la cartera scoreada ya cumple.
+
+    `meses=None` usa los fijos del repo (reproducibles); pasarlos corre el
+    historial a otro período con los mismos montos y resultados.
+    """
+    meses = MESES if meses is None else list(meses)
     rng = np.random.default_rng(seed)
     cartera = pd.read_csv(CARTERA_CSV) if cartera is None else cartera
 
@@ -113,7 +118,7 @@ def generar(seed=42, gestiones_por_gestor_mes=42, cartera=None):
     # igual de ilustrativo que el resto) se incorpora en 2026-02 con calidad
     # alta y estable y ~4x el volumen humano (no duerme, 50 líneas en paralelo).
     plan = []
-    for mi, mes in enumerate(MESES):
+    for mi, mes in enumerate(meses):
         for g in gestores:
             usa_kobra = adopcion[g] is not None and mi >= adopcion[g]
             meses_con_kobra = (mi - adopcion[g]) if usa_kobra else 0
@@ -128,7 +133,7 @@ def generar(seed=42, gestiones_por_gestor_mes=42, cartera=None):
                              gestiones_por_gestor_mes * 4))
 
     # El calendario de cada mes, una sola vez.
-    _CALENDARIO = {mes: _dias_del_mes(mes) for mes in MESES}
+    _CALENDARIO = {mes: _dias_del_mes(mes) for mes in meses}
     rows = []
     gid = 0
     for gestor_id, gestor_nombre, mes, usa_kobra, calidad_media, calidad_sd, n in plan:

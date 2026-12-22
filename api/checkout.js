@@ -60,6 +60,8 @@ function itemsDe(plan, p) {
 function totalUsd(plan, p) {
   return extrasDe(plan).reduce((s, i) => s + i.price, p.price);
 }
+const COMPRABLES = { ...PLANS, ...MODULOS };
+const PRODUCTO = "kobra";
 // La cuenta de cobro (collector) de Mercado Pago 1007782272006 es de Uruguay (site MLU),
 // que solo acepta preferencias en UYU: mandar "USD" hace que la API rechace la preferencia
 // (no llega init_point) y el checkout falla con "No se pudo iniciar el pago". Los precios en
@@ -205,7 +207,9 @@ module.exports = async (req, res) => {
       // entregar. Va acá, en la preferencia, para no depender de que alguien
       // configure la URL a mano en el panel de MercadoPago.
       notification_url: base + "/api/webhook-mercadopago",
-      metadata: { plan: plan },
+      // `producto` separa estos pagos de los de otros productos cobrados con
+      // la misma cuenta: ver `_pago.js`.
+      metadata: { plan: plan, producto: PRODUCTO },
     };
     const r = await fetch("https://api.mercadopago.com/checkout/preferences", {
       method: "POST",
@@ -224,5 +228,9 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: "exception" });
   }
 };
+
+module.exports.COMPRABLES = COMPRABLES;
+module.exports.PRODUCTO = PRODUCTO;
+module.exports.TASA_UYU = TASA_UYU;
 
 function safeJson(s) { try { return JSON.parse(s); } catch (e) { return {}; } }

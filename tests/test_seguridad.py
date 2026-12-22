@@ -598,3 +598,117 @@ def test_backend_venta_exime_salud(cliente_venta_rate_bajo):
     _, c = cliente_venta_rate_bajo
     for _ in range(6):
         assert c.get("/salud").status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# El login del dashboard de Streamlit
+# ---------------------------------------------------------------------------
+def _pantalla(cabeceras, ip="10.0.0.1"):
+    from types import SimpleNamespace
+    return SimpleNamespace(context=SimpleNamespace(headers=cabeceras, ip_address=ip))
+
+
+def test_el_login_del_dashboard_tambien_frena(monkeypatch):
+    """Se publica en internet igual que la API, y aceptaba intentos sin fin."""
+    from kobra import autenticacion as kauth
+    probadas = []
+    monkeypatch.setattr(kauth, "_FRENO", klimite.Limitador(3, 300, reloj=Reloj()))
+    monkeypatch.setattr(kauth, "login", lambda clave: probadas.append(clave))
+    atacante = _pantalla({"x-forwarded-for": "203.0.113.7"})
+    for i in range(3):
+        assert kauth._probar_password(atacante, f"intento-{i}") is None
+    with pytest.raises(klimite.LimiteIntentos):
+        kauth._probar_password(atacante, "otro-intento")
+    assert len(probadas) == 3, "se siguió probando la contraseña después del freno"
+    # Otra persona, detrás del mismo proxy, no queda afuera.
+    kauth._probar_password(_pantalla({"x-forwarded-for": "203.0.113.8"}), "x")
+
+
+def test_el_freno_del_dashboard_no_castiga_a_quien_entra_bien(monkeypatch):
+    from types import SimpleNamespace
+
+    from kobra import autenticacion as kauth
+    monkeypatch.setattr(kauth, "_FRENO", klimite.Limitador(2, 300, reloj=Reloj()))
+    monkeypatch.setattr(kauth, "login", lambda clave: "admin")
+    for _ in range(6):
+        # Un Streamlit viejo no tiene `st.context`: el login no puede romperse.
+        assert kauth._probar_password(SimpleNamespace(), "buena") == "admin"
+
+
+# ---------------------------------------------------------------------------
+# Electron: a dónde puede ir la ventana
+# ---------------------------------------------------------------------------
+_ARNES_ELECTRON = r"""
+const Module = require("module");
+const abiertas = [], eventos = {}; let abrir;
+class BrowserWindow {
+  constructor() {
+    this.webContents = { setWindowOpenHandler: (f) => { abrir = f; },
+                         on: (n, f) => { eventos[n] = f; } };
+  }
+  on() {} once() {} show() {} isDestroyed() { return false; }
+  loadFile() { probar(); process.exit(0); }
+}
+const app = { disableHardwareAcceleration() {}, commandLine: { appendSwitch() {} },
+  requestSingleInstanceLock: () => true, on() {}, quit() {}, isPackaged: false,
+  getPath: () => "/tmp", getVersion: () => "0", setAppUserModelId() {},
+  whenReady: () => Promise.resolve() };
+const falso = { app, BrowserWindow, Menu: { setApplicationMenu() {} }, dialog: {},
+  shell: { openExternal: (u) => abiertas.push(u) } };
+const original = Module._load;
+Module._load = (n, ...r) => (n === "electron" ? falso : original(n, ...r));
+function probar() {
+  const s = {};
+  for (const url of JSON.parse(process.argv[2])) {
+    abiertas.length = 0;
+    const accion = abrir({ url }).action;
+    const afuera = abiertas.length > 0;
+    let bloqueada = false;
+    if (eventos["will-navigate"]) {
+      eventos["will-navigate"]({ preventDefault() { bloqueada = true; } }, url);
+    }
+    s[url] = { accion, afuera, bloqueada };
+  }
+  console.log(JSON.stringify(s));
+}
+require(process.argv[3]);
+"""
+
+
+def test_la_ventana_de_electron_no_sale_del_programa(tmp_path):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("no hay Node en esta máquina")
+    arnes = tmp_path / "arnes.js"
+    arnes.write_text(_ARNES_ELECTRON, encoding="utf-8")
+    propia = "http://127.0.0.1:8123/app"
+    web = "https://mvkobranzaia.com/#precios"
+    trampa = "http://127.0.0.1.otro.example/login"
+    peligrosas = ["file:///C:/Windows/System32/calc.exe", "ms-msdt:/id", "search-ms:query=x"]
+    p = subprocess.run(
+        [node, str(arnes), json.dumps([propia, web, trampa, *peligrosas]),
+         os.path.join(ROOT, "electron", "main.js")],
+        capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stderr
+    r = json.loads(p.stdout)
+    assert r[propia] == {"accion": "allow", "afuera": False, "bloqueada": False}
+    for url in (web, trampa):
+        assert r[url] == {"accion": "deny", "afuera": True, "bloqueada": True}, url
+    for url in peligrosas:
+        assert r[url] == {"accion": "deny", "afuera": False, "bloqueada": True}, url
+
+
+# ---------------------------------------------------------------------------
+# Actions: la clave privada no puede salir por un resumen público
+# ---------------------------------------------------------------------------
+def test_generar_claves_se_niega_en_un_repo_publico():
+    import yaml
+    ruta = os.path.join(ROOT, ".github", "workflows", "generar_claves.yml")
+    with open(ruta, encoding="utf-8") as f:
+        wf = yaml.safe_load(f)
+    for nombre, job in wf["jobs"].items():
+        primero = job["steps"][0]
+        assert "!github.event.repository.private" in primero.get("if", ""), nombre
+        assert "exit 1" in primero["run"], nombre

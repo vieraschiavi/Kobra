@@ -50,6 +50,66 @@ def conectar(conn_url: str):
     return create_engine(conn_url)
 
 
+def exigir_host_publico(host: str) -> None:
+    """ValueError si `host` lleva a este servidor o a su red interna.
+
+    Un nombre que no resuelve se deja pasar: no llega a ningún lado, y el
+    error de conexión que sigue lo explica mejor.
+    """
+    import ipaddress
+    import socket
+    try:
+        ips = {info[4][0] for info in socket.getaddrinfo(host, None)}
+    except (OSError, UnicodeError):
+        return
+    if any(not ipaddress.ip_address(ip.split("%")[0]).is_global for ip in ips):
+        raise ValueError("Ese servidor está en la red interna de este servicio. "
+                         "Usá una dirección accesible desde internet.")
+
+
+def exigir_base_ajena(conn_url: str, privadas: tuple[str, ...]) -> None:
+    """Para las empresas alojadas en un servidor compartido: la base que leen
+    no puede ser una de ESTE servidor.
+
+    Una URL `sqlite:///…` abre un archivo de acá —los datos de otra empresa, el
+    registro de licencias— y un host interno, las bases que solo se ven desde
+    acá. `privadas` son las carpetas y archivos del programa. En la instalación
+    propia del cliente las dos cosas son legítimas, y por eso no se controlan
+    en `conectar`.
+    """
+    import os
+
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.exc import ArgumentError
+    try:
+        url = make_url(conn_url)
+    except ArgumentError as e:
+        raise ValueError("La URL de conexión no es válida.") from e
+    # Todo lo que va después del `?` son opciones del driver, y ahí hay varias
+    # que cambian el destino (`host=`, `service=`, `unix_socket=`, `odbc_connect=`)
+    # o leen archivos de acá (`local_infile=`, `sslkey=`). Se acepta lo que se
+    # sabe inocuo.
+    inocuas = {"charset", "sslmode", "driver", "Encrypt", "TrustServerCertificate",
+               "connect_timeout"}
+    raras = sorted(k for k, v in url.query.items()
+                   if k not in inocuas or not re.fullmatch(r"[\w .+-]*", str(v)))
+    if raras:
+        raise ValueError("Opciones de conexión no admitidas desde una cuenta "
+                         f"alojada: {', '.join(raras)}.")
+    if url.get_backend_name() == "sqlite":
+        # `realpath` antes de comparar: si no, un `..` o un enlace simbólico
+        # llegan al mismo archivo con otro nombre.
+        archivo = os.path.realpath(url.database or "")
+        for privada in map(os.path.realpath, privadas):
+            if os.path.commonpath([archivo, privada]) == privada:
+                raise ValueError("Ese archivo es de este servidor, no de tu empresa.")
+        return
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]+", url.host or ""):
+        raise ValueError("Desde una cuenta alojada solo se puede leer una base con "
+                         "servidor propio, accesible desde internet.")
+    exigir_host_publico(url.host)
+
+
 def _destino_seguro(conn_url: str) -> str:
     """Host/base de la URL, sin usuario/contraseña — lo único que se loguea."""
     return conn_url.split("@")[-1] if conn_url else ""

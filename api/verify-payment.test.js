@@ -358,4 +358,47 @@ test("pago de soporte mensual aprobado: approved sin licencia y marcado como ser
   assert.equal(r.body.approved, true);
   assert.equal(r.body.servicio, true);
   assert.equal(r.body.license, null, "un pago de soporte no puede emitir (ni pisar) una licencia");
+// --- Un pago = un período -------------------------------------------------
+let visitante = 0;
+async function verificarPago(pago) {
+  visitante += 1;   // una IP por prueba: el endpoint tiene freno por IP
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.LICENSE_SECRET = CLAVE_LICENCIA_PRUEBA;
+  delete process.env.KOBRA_LICENSE_SECRET;
+  delete process.env.KOBRA_LICENSE_PRIVATE_KEY;
+  mockFetch(async () => ({ ok: true, json: async () => ({
+    status: "approved", external_reference: REF,
+    payer: { email: "comprador@ejemplo.com" }, ...pago }) }));
+  const vp = require("./verify-payment");
+  const r = res();
+  await vp(req({ payment_id: "4242", ref: REF },
+               { "x-forwarded-for": `10.9.0.${visitante}` }), r);
+  return r;
+}
+
+test("recargar /descarga con un pago viejo no entrega un período nuevo", async () => {
+  const r = await verificarPago({
+    metadata: { plan: "basico" }, date_approved: "2020-01-01T10:00:00.000-04:00" });
+  assert.equal(r.body.approved, true, "el pago existió: no es un rechazo");
+  assert.equal(r.body.license, null, "un pago vencido volvió a emitir licencia");
+  assert.equal(r.body.license_error, "licencia_vencida");
+});
+
+test("un pago de otro producto de la misma cuenta no emite licencia de Kobra", async () => {
+  const r = await verificarPago({ metadata: { plan: "pro", producto: "otro_producto" } });
+  assert.equal(r.body.approved, false);
+  assert.ok(!r.body.license);
+});
+
+test("un pago sin producto y muy por debajo del precio del plan tampoco", async () => {
+  const barato = await verificarPago({
+    metadata: { plan: "pro" }, transaction_amount: 1960, currency_id: "UYU" });
+  assert.equal(barato.body.approved, false);
+});
+
+test("las compras de Kobra anteriores a la marca de producto siguen valiendo", async () => {
+  const r = await verificarPago({
+    metadata: { plan: "pro" }, transaction_amount: 13960, currency_id: "UYU" });
+  assert.equal(r.body.approved, true);
+  assert.ok(r.body.license);
 });
