@@ -77,6 +77,11 @@ function pareceMail(v) {
   return /^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(v);
 }
 
+/** true si el campo trampa vino con texto: solo un bot lo completa. */
+function trampaLlena(v) {
+  return typeof v === "string" && v.trim() !== "";
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "metodo_no_permitido" });
@@ -92,6 +97,14 @@ module.exports = async function handler(req, res) {
   if (!limitar(req, res, "solicitar-demo", 5, 3600)) return;
 
   const b = req.body && typeof req.body === "object" ? req.body : {};
+  // Campo trampa (`web`): está fuera de pantalla para las personas y a la vista
+  // de los bots que completan todo. Si viene con algo, se contesta 200 como si
+  // hubiera salido —así el bot no aprende a esquivarlo— y no se guarda ni se
+  // manda nada. Lo traía el buzón del #181 y se perdió al unir con el #182.
+  if (trampaLlena(b.web)) {
+    res.status(200).json({ ok: true });
+    return;
+  }
   const tipo = Object.prototype.hasOwnProperty.call(TIPOS, b.tipo) ? b.tipo : "demo";
   const utm = utmLimpia(b.utm);
   const datos = {
@@ -205,6 +218,7 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.campo = campo;
+module.exports.trampaLlena = trampaLlena;
 module.exports.pareceMail = pareceMail;
 module.exports.DESTINO = DESTINO;
 module.exports.utmLimpia = utmLimpia;
