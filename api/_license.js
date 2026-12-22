@@ -106,7 +106,11 @@ function firmarRS256(headerB64, payloadB64, privada) {
 /**
  * Emite una licencia JWT HS256 con la forma que espera la app.
  *
- * @param {object} datos           - { plan, email|sub, pid, edition?, dias?, cupo_mensual?, features? }
+ * @param {object} datos           - { plan, email|sub, pid, desde?, edition?, dias?, cupo_mensual?, features? }
+ *   `desde` es la fecha en que se aprobó el pago (ISO). Los días cuentan desde
+ *   ahí y no desde ahora: la licencia se puede volver a pedir con el mismo
+ *   pago, y contando desde el pedido cada recarga de /descarga regalaba un
+ *   período nuevo — un solo pago servía para siempre.
  * @param {string} secret          - secreto HS256 compartido con la app
  * @returns {string} JWT
  */
@@ -123,7 +127,8 @@ function sign(datos, secret) {
   const cfg = esModulo
     ? { cupo_mensual: 0, dias: MODULOS_VENTA[plan].dias, features: [MODULOS_VENTA[plan].feature] }
     : PLANES[plan];
-  const ahora = Math.floor(Date.now() / 1000);
+  const pagado = Date.parse(datos.desde || "");
+  const ahora = Math.floor((Number.isNaN(pagado) ? Date.now() : Math.min(pagado, Date.now())) / 1000);
   const dias = datos.dias != null ? datos.dias : cfg.dias;
 
   const payload = {
@@ -189,4 +194,10 @@ function verify(license, secret) {
   return claims;
 }
 
-module.exports = { sign, verify, secretoActivo, puedeFirmar, PLANES, MODULOS_VENTA };
+/** ¿Ya se terminó el período que pagó? (`exp` de una licencia recién firmada) */
+function vencida(license) {
+  const claims = JSON.parse(fromB64u(license.split(".")[1]));
+  return claims.exp <= Math.floor(Date.now() / 1000);
+}
+
+module.exports = { sign, verify, vencida, secretoActivo, puedeFirmar, PLANES, MODULOS_VENTA };

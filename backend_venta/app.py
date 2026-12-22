@@ -26,6 +26,7 @@ inventar):
 from __future__ import annotations
 
 import os
+import re
 import secrets
 
 import requests
@@ -309,10 +310,13 @@ async def webhook_mercadopago(payload: dict):
     if payload.get("type") != "payment":
         return {"ok": True, "ignorado": True}
 
-    payment_id = (payload.get("data") or {}).get("id")
+    payment_id = str((payload.get("data") or {}).get("id") or "").strip()
     token = os.environ.get("MP_ACCESS_TOKEN")
-    if not payment_id:
-        raise HTTPException(400, "falta data.id en el webhook")
+    # Solo dígitos y sin ceros adelante: el id va en la URL de MercadoPago y es
+    # la clave de `_ya_procesado`. Escribiendo el mismo pago de otra forma
+    # ("0123", "123?x=1") se emitía otra licencia en cada aviso.
+    if not re.fullmatch(r"[1-9][0-9]{0,24}", payment_id):
+        raise HTTPException(400, "falta data.id en el webhook, o no es un número de pago")
     if not token:
         raise HTTPException(503, "MP_ACCESS_TOKEN no configurado en el servidor")
 
@@ -325,6 +329,10 @@ async def webhook_mercadopago(payload: dict):
         return {"ok": True, "estado": pago.get("status")}
 
     md = pago.get("metadata") or {}
+    if md.get("producto", "kobra") != "kobra":
+        # Otro producto cobrado con la misma cuenta, que también llama "pro" o
+        # "starter" a su plan: ver `api/_pago.js`.
+        return {"ok": True, "ignorado": True}
     cliente_id = md.get("email") or md.get("cliente_id") or str(payment_id)
 
     # El plan sale de la metadata de NUESTRA preferencia. Si no es uno que

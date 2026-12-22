@@ -226,12 +226,30 @@ async function crearVentana() {
   Menu.setApplicationMenu(null);
 
   // Links externos (landing, MercadoPago, docs) → navegador del sistema.
+  // El host se compara entero: `http://127.0.0.1.otro.com` empieza igual que
+  // el nuestro.
+  const esLocal = (url) => {
+    try {
+      const u = new URL(url);
+      return u.protocol === "http:" && ["127.0.0.1", "localhost"].includes(u.hostname);
+    } catch { return false; }
+  };
+  // Lista cerrada: en Windows `openExternal` ejecuta cualquier esquema que
+  // haya registrado (`file:`, `ms-msdt:`, `search-ms:`…).
+  const abrirAfuera = (url) => {
+    if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url);
+  };
   ventana.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost")) {
-      return { action: "allow" };
-    }
-    shell.openExternal(url);
+    if (esLocal(url)) return { action: "allow" };
+    abrirAfuera(url);
     return { action: "deny" };
+  });
+  // La ventana no muestra la dirección: una página ajena adentro parecería el
+  // programa y podría pedir la licencia o la contraseña. Va al navegador.
+  ventana.webContents.on("will-navigate", (evento, url) => {
+    if (esLocal(url)) return;
+    evento.preventDefault();
+    abrirAfuera(url);
   });
 
   // Pantalla de carga con marca mientras el motor levanta.
