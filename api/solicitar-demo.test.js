@@ -364,63 +364,83 @@ test("el id del pedido viaja en el mail, no en la respuesta al visitante",
   });
 
 // ---------------------------------------------------------------------------
-// Atribución y Programa Clientes Fundadores
+// Los tres formularios del sitio y la atribución por UTM
 // ---------------------------------------------------------------------------
-test("el pedido llega firmado con la campaña que lo trajo, en el mail y en el registro",
-  async () => {
-    // Sin esto no se puede saber si los pedidos vienen de LinkedIn, del email
-    // frío o del orgánico, que es lo que decide dónde poner el esfuerzo.
-    const h = cargar({ almacen: true });
-    process.env.RESEND_API_KEY = "re_prueba";
-    const r0 = red();
-    try {
-      const r = res();
-      await h(req({ ...COMPLETO, origen: { utm_source: "linkedin", utm_medium: "dm",
-                                           utm_campaign: "fundadores-2027q1",
-                                           utm_content: "li-dm1", basura: "x" } }), r);
-      assert.equal(r.statusCode, 200);
-      assert.match(r0.mails[0].text,
-        /Origen: {2}linkedin \/ dm \/ fundadores-2027q1 \/ li-dm1/);
-      assert.equal(r0.guardado[0].origen, "linkedin/dm/fundadores-2027q1/li-dm1");
-      assert.ok(!r0.mails[0].text.includes("basura"), "pasó una clave desconocida");
-    } finally {
-      r0.restaurar();
-    }
-  });
-
-test("un pedido sin origen dice 'directo' y no guarda la clave vacía", async () => {
-  const h = cargar({ almacen: true });
+// El buzón de la home abría `mailto:` —sin cliente de correo configurado no
+// salía nada— y ningún pedido decía de qué campaña venía, así que el tablero
+// de la estrategia comercial no podía saber qué canal trae demos.
+test("una consulta del buzón llega con nombre, mail y pregunta, sin pedir empresa", async () => {
+  const h = cargar();
   process.env.RESEND_API_KEY = "re_prueba";
-  const r0 = red();
+  const reg = red();
   try {
-    await h(req({ ...COMPLETO, origen: "no-es-objeto" }), res());
-    assert.match(r0.mails[0].text, /Origen: {2}directo o sin datos/);
-    assert.ok(!("origen" in r0.guardado[0]));
-    assert.ok(!("programa" in r0.guardado[0]));
-  } finally {
-    r0.restaurar();
-  }
+    const r = res();
+    await h(req({ tipo: "consulta", nombre: "Ana", email: "ana@estudio.uy",
+                  asunto: "Precio en pesos", mensaje: "¿Hay precio fijo en pesos?",
+                  telefono: "099 000 000" }), r);
+    assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+    const mail = reg.mails[0];
+    assert.ok(mail.subject.startsWith("Consulta · Precio en pesos · Ana"), mail.subject);
+    assert.ok(mail.text.includes("¿Hay precio fijo en pesos?"));
+    assert.ok(mail.text.includes("099 000 000"));
+    assert.ok(!mail.text.includes("Empresa:"), "una consulta no tiene empresa: no se imprime vacía");
+  } finally { reg.restaurar(); }
 });
 
-test("una postulación al Programa Fundadores se marca en el asunto, el cuerpo y el registro",
-  async () => {
-    const h = cargar({ almacen: true });
-    process.env.RESEND_API_KEY = "re_prueba";
-    const r0 = red();
-    try {
-      await h(req({ ...COMPLETO, programa: "Fundadores" }), res());
-      assert.match(r0.mails[0].subject, /^\[Fundadores\] Demo · /);
-      assert.match(r0.mails[0].text, /Programa: Programa Clientes Fundadores/);
-      assert.equal(r0.guardado[0].programa, "fundadores");
-    } finally {
-      r0.restaurar();
-    }
-  });
+test("una consulta sin la pregunta no se manda", async () => {
+  const h = cargar();
+  const r = res();
+  await h(req({ tipo: "consulta", nombre: "Ana", email: "ana@estudio.uy" }), r);
+  assert.equal(r.statusCode, 400);
+  assert.deepEqual(r.body.campos, ["mensaje"]);
+});
 
-test("un programa desconocido se ignora: el visitante no escribe el asunto", async () => {
-  const { programa } = cargar();
-  assert.equal(programa("fundadores"), "fundadores");
-  for (const malo of ["vip\r\nBcc: x@y.com", "otro", "", null, 3, "__proto__"]) {
-    assert.equal(programa(malo), "", String(malo));
-  }
+test("la postulación a Fundadores exige empresa y país, y se distingue en el asunto", async () => {
+  const h = cargar();
+  process.env.RESEND_API_KEY = "re_prueba";
+  const reg = red();
+  try {
+    const sinEmpresa = res();
+    await h(req({ tipo: "fundadores", nombre: "Ana", email: "ana@estudio.uy" }), sinEmpresa);
+    assert.equal(sinEmpresa.statusCode, 400);
+    const r = res();
+    await h(req({ ...COMPLETO, tipo: "fundadores" }), r);
+    assert.equal(r.statusCode, 200);
+    assert.ok(reg.mails[0].subject.startsWith("Fundadores · Cobranzas SA"), reg.mails[0].subject);
+  } finally { reg.restaurar(); }
+});
+
+test("un tipo desconocido se trata como pedido de demo, no se cuela", async () => {
+  const h = cargar();
+  const r = res();
+  await h(req({ tipo: "__proto__", nombre: "Ana", email: "ana@estudio.uy" }), r);
+  assert.equal(r.statusCode, 400);
+  assert.deepEqual(r.body.campos, ["empresa", "pais"]);
+});
+
+test("la UTM viaja al mail y al registro, limpia y corta", async () => {
+  const h = cargar({ almacen: true });
+  process.env.RESEND_API_KEY = "re_prueba";
+  const reg = red();
+  try {
+    const r = res();
+    await h(req({ ...COMPLETO, pagina: "/pedir-demo",
+                  utm: { source: "linkedin", medium: "dm", campaign: "fundadores-2027q1",
+                         content: "li-post-03<script>", term: "x".repeat(500),
+                         otra: "no-va" } }), r);
+    assert.equal(r.statusCode, 200);
+    const mail = reg.mails[0].text;
+    assert.ok(mail.includes("Origen:  linkedin/dm/fundadores-2027q1 · pieza li-post-03script"), mail);
+    assert.ok(!mail.includes("<script>") && !mail.includes("no-va"));
+    assert.ok(mail.includes("Página:  /pedir-demo"));
+    assert.equal(reg.guardado.at(-1).origen, "linkedin/dm/fundadores-2027q1");
+    assert.equal(reg.guardado.at(-1).tipo, "demo");
+  } finally { reg.restaurar(); }
+});
+
+test("sin UTM el origen queda como directo", () => {
+  const h = cargar();
+  assert.equal(h.etiquetaOrigen(h.utmLimpia(undefined)), "directo");
+  assert.equal(h.etiquetaOrigen(h.utmLimpia("linkedin")), "directo");
+  assert.equal(h.utmLimpia({ source: "a".repeat(200) }).source.length, 80);
 });

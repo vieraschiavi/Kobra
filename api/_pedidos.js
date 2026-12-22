@@ -87,9 +87,6 @@ function nuevoId() {
  *
  * No guarda el `mensaje`: es texto libre sin tope útil para el presupuesto de
  * bytes, y su lugar es el mail, que sí lo lleva entero.
- *
- * `origen` (campaña compacta, ver `_origen.js`) y `programa` se guardan solo
- * si vienen con algo: un pedido directo no gasta bytes en claves vacías.
  */
 async function guardar(datos) {
   if (!disponible()) return null;
@@ -101,9 +98,12 @@ async function guardar(datos) {
     email: datos.email,
     empresa: datos.empresa,
     pais: datos.pais,
+    // Qué pidió y de qué campaña vino ("linkedin/dm/fundadores-2027q1"). Son
+    // las dos columnas que necesita el tablero semanal para saber qué canal
+    // trae demos; van cortas porque el almacén se poda por bytes.
+    tipo: datos.tipo || "demo",
+    origen: (datos.origen || "directo").slice(0, 60),
   };
-  if (datos.origen) entrada.origen = String(datos.origen);
-  if (datos.programa) entrada.programa = String(datos.programa);
   try {
     const lista = podar([...(await listar()), entrada]);
     const r = await fetch(`${base()}/items?teamId=${TEAM}`, {

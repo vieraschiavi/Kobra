@@ -44,8 +44,12 @@ const PLANES = {
   // Sin tope a propósito: el consumo lo paga el cliente con sus propias APIs
   // (ver el comentario largo en backend_venta/licencias.py::PLANES).
   starter:    { cupo_mensual: null, dias: 365, features: [...NUCLEO, "gobernanza", "dax"] },
-  pro:        { cupo_mensual: 1000, dias: 30,  features: [...NUCLEO, "excedente", "gobernanza"] },
-  enterprise: { cupo_mensual: null, dias: 30,  features: [...NUCLEO, "excedente", "white_label", "sso", "gobernanza", "dax", "automl"] },
+  // La IA la pone cada cliente con su cuenta y el modelo que elige: ningún
+  // plan lleva "apis_incluidas" (la IA pagada por el vendedor). Sin
+  // "excedente": ningún plan factura gestiones extra. Ver
+  // backend_venta/licencias.py::PLANES.
+  pro:        { cupo_mensual: 1000, dias: 30,  features: [...NUCLEO, "gobernanza"] },
+  enterprise: { cupo_mensual: null, dias: 30,  features: [...NUCLEO, "white_label", "sso", "gobernanza", "dax", "automl"] },
 };
 
 // Módulos que se venden sueltos. Espejo de
@@ -106,7 +110,11 @@ function firmarRS256(headerB64, payloadB64, privada) {
 /**
  * Emite una licencia JWT HS256 con la forma que espera la app.
  *
- * @param {object} datos           - { plan, email|sub, pid, edition?, dias?, cupo_mensual?, features? }
+ * @param {object} datos           - { plan, email|sub, pid, desde?, edition?, dias?, cupo_mensual?, features? }
+ *   `desde` es la fecha en que se aprobó el pago (ISO). Los días cuentan desde
+ *   ahí y no desde ahora: la licencia se puede volver a pedir con el mismo
+ *   pago, y contando desde el pedido cada recarga de /descarga regalaba un
+ *   período nuevo — un solo pago servía para siempre.
  * @param {string} secret          - secreto HS256 compartido con la app
  * @returns {string} JWT
  */
@@ -123,7 +131,8 @@ function sign(datos, secret) {
   const cfg = esModulo
     ? { cupo_mensual: 0, dias: MODULOS_VENTA[plan].dias, features: [MODULOS_VENTA[plan].feature] }
     : PLANES[plan];
-  const ahora = Math.floor(Date.now() / 1000);
+  const pagado = Date.parse(datos.desde || "");
+  const ahora = Math.floor((Number.isNaN(pagado) ? Date.now() : Math.min(pagado, Date.now())) / 1000);
   const dias = datos.dias != null ? datos.dias : cfg.dias;
 
   const payload = {
@@ -140,6 +149,14 @@ function sign(datos, secret) {
   // `pid` no va en el payload que valida PyJWT como claim estándar, pero se
   // conserva para poder rastrear qué pago originó cada licencia en soporte.
   if (datos.pid) payload.pid = String(datos.pid);
+  // Dónde pide la IA incluida (Pro/Enterprise) el programa del cliente. Va
+  // en la licencia porque es lo único que el cliente seguro tiene: el
+  // instalador público se arma sin `edicion.json`, así que no hay otro lugar
+  // donde viajar. Firmado, no se puede cambiar por otro host. Solo https.
+  const gw = String(process.env.KOBRA_GATEWAY_URL || "").trim().replace(/\/+$/, "");
+  if (/^https:\/\/[^\s/]+/.test(gw) && (payload.features || []).includes("apis_incluidas")) {
+    payload.gw = gw;
+  }
 
   // RS256 si hay clave privada; si no, el HS256 de siempre.
   //
@@ -189,4 +206,10 @@ function verify(license, secret) {
   return claims;
 }
 
-module.exports = { sign, verify, secretoActivo, puedeFirmar, PLANES, MODULOS_VENTA };
+/** ¿Ya se terminó el período que pagó? (`exp` de una licencia recién firmada) */
+function vencida(license) {
+  const claims = JSON.parse(fromB64u(license.split(".")[1]));
+  return claims.exp <= Math.floor(Date.now() / 1000);
+}
+
+module.exports = { sign, verify, vencida, secretoActivo, puedeFirmar, PLANES, MODULOS_VENTA };

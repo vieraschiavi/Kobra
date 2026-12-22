@@ -6,7 +6,13 @@ MV Kobra AI · Medición de uso por licencia (Edición Venta)
 Implementación real de la tabla de uso descripta en la sección 3 de
 `docs/BACKEND_VENTA.md`. Cada llamada al gateway de APIs (Claude, TTS,
 Twilio, WhatsApp) queda registrada acá — es la base para saber si un
-cliente superó su cupo mensual y para facturar el excedente.
+cliente superó su cupo mensual (no hay excedente: al tope, se corta).
+
+Qué cuenta como gestión y qué no: las llamadas del gateway de IA incluida del
+Pro (`llm`, `whisper`) NO son gestiones — una sola gestión puede pedir varias
+redacciones o transcripciones, y contarlas como gestiones le comería al
+cliente el cupo de 1.000 que compró. Esas tienen su propio presupuesto mensual
+(tokens y minutos de audio, ver `consumo_ia_mes`).
 
 SQLite por simplicidad (mismo criterio que `kobra/integracion.py` para
 `sincronizar_db`): alcanza para un negocio chico/mediano corriendo esto en
@@ -41,6 +47,10 @@ CREATE TABLE IF NOT EXISTS uso (
 """
 
 
+# Canales del gateway de IA incluida: se miden, pero no consumen cupo de gestiones.
+CANALES_IA = ("llm", "whisper")
+
+
 def _conn(db_path: str = DB_PATH) -> sqlite3.Connection:
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
     conn = sqlite3.connect(db_path)
@@ -65,20 +75,43 @@ def registrar_uso(cliente_id: str, canal: str, gestion_id: str | None = None,
 
 
 def uso_mes(cliente_id: str, mes: str | None = None, db_path: str = DB_PATH) -> dict:
-    """Resumen de uso del cliente en el mes (`YYYY-MM`, default el actual)."""
+    """Resumen de uso del cliente en el mes (`YYYY-MM`, default el actual).
+    `gestiones` excluye los canales de IA incluida (ver `CANALES_IA`)."""
     mes = mes or datetime.now(timezone.utc).strftime("%Y-%m")
+    marcas = ",".join("?" * len(CANALES_IA))
     conn = _conn(db_path)
     try:
         row = conn.execute(
-            "SELECT COUNT(*), COALESCE(SUM(tok_in),0), COALESCE(SUM(tok_out),0), "
+            f"SELECT COALESCE(SUM(CASE WHEN canal NOT IN ({marcas}) THEN 1 ELSE 0 END),0), "
+            "COALESCE(SUM(tok_in),0), COALESCE(SUM(tok_out),0), "
             "COALESCE(SUM(unidades),0), COALESCE(SUM(costo_est),0) "
             "FROM uso WHERE cliente_id=? AND fecha LIKE ?",
-            (cliente_id, mes + "%"),
+            (*CANALES_IA, cliente_id, mes + "%"),
         ).fetchone()
     finally:
         conn.close()
     return {"mes": mes, "gestiones": row[0], "tok_in": row[1], "tok_out": row[2],
             "unidades": row[3], "costo_est": row[4]}
+
+
+def consumo_ia_mes(cliente_id: str, mes: str | None = None,
+                   db_path: str = DB_PATH) -> dict:
+    """Lo que el cliente gastó este mes del gateway de IA incluida:
+    tokens (in+out) de `llm` y minutos de audio de `whisper`."""
+    mes = mes or datetime.now(timezone.utc).strftime("%Y-%m")
+    conn = _conn(db_path)
+    try:
+        tok = conn.execute(
+            "SELECT COALESCE(SUM(tok_in + tok_out),0) FROM uso "
+            "WHERE cliente_id=? AND canal='llm' AND fecha LIKE ?",
+            (cliente_id, mes + "%")).fetchone()[0]
+        seg = conn.execute(
+            "SELECT COALESCE(SUM(unidades),0) FROM uso "
+            "WHERE cliente_id=? AND canal='whisper' AND fecha LIKE ?",
+            (cliente_id, mes + "%")).fetchone()[0]
+    finally:
+        conn.close()
+    return {"mes": mes, "tokens": int(tok), "minutos_audio": round(float(seg) / 60.0, 2)}
 
 
 def gestiones_mes(cliente_id: str, mes: str | None = None, db_path: str = DB_PATH) -> int:

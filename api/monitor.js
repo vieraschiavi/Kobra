@@ -27,6 +27,7 @@
 // monto bruto y el neto acreditado por pago; el neto que devolvemos es la
 // suma de lo que MercadoPago dice que quedó, no una estimación nuestra.
 const { exigirOwner } = require("./_owner_auth");
+const { limitar } = require("./_ratelimit");
 const pedidos = require("./_pedidos");
 
 const MP = "https://api.mercadopago.com";
@@ -186,6 +187,9 @@ function resumir(pagos) {
 }
 
 module.exports = async function handler(req, res) {
+  // Antes de mirar la credencial: cada intento cuesta un scrypt de 32 MB, así
+  // que sin freno alcanza con pedir en ráfaga para tumbar la función.
+  if (!limitar(req, res, "monitor", 20, 60)) return;
   if (exigirOwner(req, res)) return;
 
   // Los pedidos de demo no dependen de MercadoPago: se leen igual, y también

@@ -250,3 +250,16 @@ test("la pantalla del monitor escapa lo que escribió un desconocido", () => {
       `${campo} se pinta sin escapar en landing/monitor.html`);
   }
 });
+
+test("tantear la credencial del dueño se frena", async () => {
+  // Cada intento cuesta un scrypt de 32 MB: sin freno, además de tantear, una
+  // ráfaga alcanza para tumbar la función.
+  const monitor = require("./monitor");
+  const codigos = [];
+  for (let i = 0; i < 25; i++) {
+    const r = { setHeader() {}, status(c) { codigos.push(c); return r; }, json() { return r; } };
+    await monitor({ method: "GET", headers: { "x-forwarded-for": "10.8.0.1" }, body: {} }, r);
+  }
+  assert.equal(codigos[0], 401);
+  assert.equal(codigos.at(-1), 429);
+});

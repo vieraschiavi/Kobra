@@ -35,6 +35,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANDING = os.path.join(ROOT, "landing", "index.html")
 CHECKOUT = os.path.join(ROOT, "api", "checkout.js")
+SERVICIOS = os.path.join(ROOT, "api", "_servicios.js")
 
 # Qué plan de checkout.js es cada tarjeta de la landing. Enterprise (p3) no
 # está: se vende "a medida" y no tiene checkout, así que no hay nada contra
@@ -60,6 +61,11 @@ def _precios_checkout() -> dict:
     """`basico: { title: "...", price: 99.0 }` -> {"basico": 99.0, ...}"""
     with open(CHECKOUT, encoding="utf-8") as f:
         js = f.read()
+    # El soporte mensual vive en su propio catálogo (no emite licencia) pero
+    # se compra por el mismo checkout.
+    if os.path.exists(SERVICIOS):
+        with open(SERVICIOS, encoding="utf-8") as f:
+            js += f.read()
     hallados = dict(re.findall(r"(\w+):\s*\{[^}]*?price:\s*([\d.]+)", js))
     assert hallados, "no se encontró ningún precio en checkout.js"
     return {k: float(v) for k, v in hallados.items()}
@@ -138,3 +144,25 @@ def test_todo_plan_con_precio_visible_se_puede_comprar():
     assert not faltantes, (
         f"la landing ofrece comprar {sorted(faltantes)} pero checkout.js no "
         "los tiene: el botón termina en error.")
+
+
+@pytest.mark.skipif(not os.path.exists(CHECKOUT), reason="requiere api/")
+def test_starter_cobra_el_soporte_que_promete_la_tarjeta():
+    """La tarjeta dice "licencia + US$49/mes de soporte (el 1.º mes va con la
+    compra)" y el checkout cobraba solo los US$690. Ahora: la primera compra
+    lleva el 1.er mes como segundo ítem, y la renovación se vende sola."""
+    base = _usd_base()
+    cobra = _precios_checkout()
+    mensual = base["p1"][1]
+    assert mensual is not None, "la tarjeta de Starter dejó de mostrar el soporte mensual"
+    assert cobra.get("soporte_starter") == mensual, (
+        f"la tarjeta promete US${mensual}/mes de soporte y el checkout cobra "
+        f"{cobra.get('soporte_starter')}")
+    with open(CHECKOUT, encoding="utf-8") as f:
+        js = f.read()
+    extras = re.search(r"const EXTRAS = \{(.*?)\n\};", js, re.S)
+    assert extras and re.search(r"starter:\s*\[\{[^]]*SERVICIOS\.soporte_starter\.price",
+                                extras.group(1)), (
+        "la compra de Starter no suma el 1.er mes de soporte")
+    # Y la renovación tiene que poder comprarse desde la web.
+    assert 'data-pay="soporte_starter"' in _landing()

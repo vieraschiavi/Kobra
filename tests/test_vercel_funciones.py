@@ -5,9 +5,10 @@
 Vercel convierte en función CADA `.js` de `api/` que no empiece con `_`, y eso
 incluye los tests. Hasta diciembre 2026 los cinco `api/*.test.js` se
 desplegaban como endpoints públicos (`/api/checkout.test`, ...), y además
-contaban para el tope de 12 funciones por deploy del plan Hobby. El PR que
-sumó `api/contacto.js` llegó a 14 y el deploy falló con
-`exceeded_serverless_functions_per_deployment`.
+contaban para el tope de 12 funciones por deploy del plan Hobby: 6 endpoints
+reales + 5 tests = 11, así que el próximo endpoint (o el próximo test) hacía
+fallar el deploy con `exceeded_serverless_functions_per_deployment`, como
+pasó con un preview de diciembre 2026 que llegó a 14.
 
 Los tests corren en CI (`npm test`), no en producción: se excluyen en
 `.vercelignore`.
@@ -48,6 +49,7 @@ def test_las_funciones_entran_en_el_tope_del_plan_hobby():
 
 def test_los_endpoints_reales_siguen_desplegandose():
     # Que la exclusión de tests no se lleve puesto un endpoint de verdad.
-    for endpoint in ("api/checkout.js", "api/contacto.js", "api/solicitar-demo.js",
-                     "api/webhook-mercadopago.js", "api/verify-payment.js"):
+    for endpoint in ("api/checkout.js", "api/copiloto.js", "api/monitor.js",
+                     "api/solicitar-demo.js", "api/verify-payment.js",
+                     "api/webhook-mercadopago.js"):
         assert endpoint in _funciones(), f"{endpoint} quedó fuera del deploy"
