@@ -46,8 +46,9 @@
 //     Resend, que entrega solo a la casilla del titular de la cuenta: el mail
 //     al comprador va a rebotar hasta que haya un dominio propio verificado.
 
-const { sign, secretoActivo, puedeFirmar } = require("./_license");
-const { limitar } = require("./_ratelimit");
+const { sign, vencida, secretoActivo, puedeFirmar } = require("./_license");
+const { esDeKobra } = require("./_pago");
+const { limitar, permitir } = require("./_ratelimit");
 // `enviarUno` y `remitente` vivían acá. Se mudaron a _aviso.js cuando el
 // checkout empezó a mandar mail también: tener dos copias de `remitente()`
 // significa que el día que se verifique el dominio propio en Resend, la que se
@@ -96,6 +97,13 @@ async function enviarLicencia(email, plan, paymentId, license) {
   return { comprador: comprador, dueno: dueno };
 }
 
+// La URL es pública y no exige nada: repetir el aviso de un pago viejo mandaba
+// el mail otra vez, sin límite, al comprador y al dueño. Tres por hora cubren
+// los reintentos de MercadoPago.
+function permitirMail(paymentId) {
+  return permitir("webhook-mp-mail:" + paymentId, 3, 3600).ok;
+}
+
 module.exports = async (req, res) => {
   // MercadoPago espera un 200 rápido; si no, reintenta. Todo lo que sale mal
   // acá se loguea y se responde 200 igual, EXCEPTO los errores nuestros
@@ -128,6 +136,14 @@ module.exports = async (req, res) => {
       return;
     }
 
+    if (!esDeKobra(data)) {
+      // De otro producto cobrado con la misma cuenta: no es nuestro. Queda en
+      // el log por si un pago de Kobra cayera acá por el monto.
+      console.error("webhook-mp: pago que no es de Kobra, se ignora:", paymentId);
+      res.status(200).json({ ok: true, ignorado: true });
+      return;
+    }
+
     // Plata que se va DESPUÉS de haber entregado la licencia. Las licencias
     // son JWT sin estado y se validan sin red (RS256, ver _license.js), así
     // que revocarlas de verdad exigiría una lista de revocación y un chequeo
@@ -146,7 +162,7 @@ module.exports = async (req, res) => {
                     "estado:", data.status, "payment_id:", paymentId,
                     "plan:", plan, "monto:", monto, "email:", email);
       const clave = process.env.RESEND_API_KEY;
-      if (clave) {
+      if (clave && permitirMail(paymentId)) {
         await enviarUno(clave, AVISOS_AL_DUENO,
           `MV Kobra AI · ${data.status} — revisar licencia del pago ${paymentId}`,
           `MercadoPago informó "${data.status}" sobre un pago que ya recibió licencia.\n\n` +
@@ -182,12 +198,22 @@ module.exports = async (req, res) => {
 
     let license;
     try {
-      license = sign({ plan: plan, pid: paymentId, email: email }, secret);
+      license = sign({ plan: plan, pid: paymentId, email: email,
+                       desde: data.date_approved }, secret);
     } catch (e) {
       console.error("webhook-mp: PAGO APROBADO DE UN PLAN NO LICENCIABLE —",
                     "hay que resolverlo a mano. payment_id:", paymentId, "plan:", plan,
                     "email:", email);
       res.status(200).json({ ok: true, license: false, motivo: "plan_no_licenciable" });
+      return;
+    }
+
+    if (vencida(license)) {
+      res.status(200).json({ ok: true, license: false, motivo: "licencia_vencida" });
+      return;
+    }
+    if (!permitirMail(paymentId)) {
+      res.status(200).json({ ok: true, license: true, repetido: true });
       return;
     }
 

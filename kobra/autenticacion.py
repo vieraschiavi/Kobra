@@ -32,14 +32,19 @@ from __future__ import annotations
 import hashlib
 import os
 import secrets
+from types import SimpleNamespace
 
 from kobra import auditoria as kauditoria
 from kobra import config as kconfig
+from kobra import limitador as klimite
 from kobra import sso_oidc
 
 ROLES = ("admin", "gestor")
 _ITERACIONES = 200_000
 _SESSION_KEY = "kobra_auth_rol"
+# De módulo y no de `st.session_state`: la sesión de Streamlit se renueva
+# abriendo otra pestaña, y con ella se renovarían los intentos.
+_FRENO = klimite.Limitador()
 
 
 def _hash(password: str, salt: bytes) -> str:
@@ -163,6 +168,26 @@ def _boton_sso(st) -> None:
         st.error(f"SSO: {error}")
 
 
+def _ip_visitante(st) -> str:
+    """La IP de quien mira, con el mismo criterio de proxies que la API."""
+    contexto = getattr(st, "context", None)     # Streamlit >= 1.37
+    return klimite.ip_de(SimpleNamespace(
+        headers=getattr(contexto, "headers", None) or {},
+        client=SimpleNamespace(host=getattr(contexto, "ip_address", None))))
+
+
+def _probar_password(st, password: str) -> str | None:
+    """`login()` con freno. El dashboard se publica en internet (Procfile,
+    Railway, compose) y su login aceptaba intentos sin límite, cuando el de la
+    API ya los contaba. Levanta `LimiteIntentos`."""
+    clave = _ip_visitante(st)
+    _FRENO.intentar(clave)
+    rol = login(password)
+    if rol:
+        _FRENO.perdonar(clave)
+    return rol
+
+
 def render_gate() -> str | None:
     """
     Renderiza el flujo de login/setup en Streamlit. Devuelve el rol activo si
@@ -228,7 +253,11 @@ def render_gate() -> str | None:
             password = st.text_input("Contraseña", type="password")
             ok = st.form_submit_button("Entrar", type="primary")
         if ok:
-            rol = login(password)
+            try:
+                rol = _probar_password(st, password)
+            except klimite.LimiteIntentos as e:
+                st.error(f"Demasiados intentos. Probá de nuevo en {e.espera_seg} segundos.")
+                return None
             if rol:
                 st.session_state[_SESSION_KEY] = rol
                 kauditoria.registrar("login_ok", {}, rol=rol)
