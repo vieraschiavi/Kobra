@@ -64,7 +64,7 @@ var ref=qp('ref');
 var PLAN_NAMES={starter:'Starter',pro:'Pro · Todo incluido',enterprise:'Enterprise'};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var INSTALADOR_URL='https://github.com/vieraschiavi/mv-kobra-ai-releases/releases/latest/download/MVKobraAI_Setup.exe';
-function showOk(plan,license){
+function showOk(plan,license,error){
   var planName=PLAN_NAMES[plan]||plan;
   card.innerHTML='<h1>✓ ¡Pago confirmado!</h1>'
     +'<p>Gracias por tu compra'+(plan?(' del plan <b>'+esc(planName)+'</b>'):'')+'. Descargá MV Kobra AI para Windows: instalador standalone, no requiere tener Python instalado.</p>'
@@ -76,6 +76,8 @@ function showOk(plan,license){
       +'<div class="lic-row"><div class="lic-val" id="licVal">'+esc(license)+'</div>'
       +'<button class="copy-btn" onclick="copyLic()">Copiar</button></div>'
       +'<div class="muted" id="licMsg" style="margin-top:6px"></div></div>'
+    ):error==='licencia_vencida'?(
+      '<div class="muted">El período que pagaste ya terminó. Para seguir usando el programa, <a class="link" href="/#precios">renová tu plan</a>.</div>'
     ):(
       '<div class="muted">Tu licencia se está generando — si no la ves en unos segundos, escribinos y te la mandamos.</div>'
     ))
@@ -117,7 +119,7 @@ else {
     .then(function(r){return r.json();})
     .then(function(d){
       if(d.approved && d.servicio){ showServicio(); }
-      else if(d.approved){ showOk(d.plan, d.license); }
+      else if(d.approved){ showOk(d.plan, d.license, d.license_error); }
       else if(d.status==='pending' || d.status==='in_process'){ showPending(); }
       else { showFail(); }
     })

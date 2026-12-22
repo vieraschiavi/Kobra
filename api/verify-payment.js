@@ -13,7 +13,8 @@
 // `ref` y se compara contra lo que MercadoPago devuelve — sin la coincidencia,
 // no importa que el pago exista y esté aprobado: no es SU pago.
 
-const { sign, secretoActivo, puedeFirmar } = require("./_license");
+const { sign, vencida, secretoActivo, puedeFirmar } = require("./_license");
+const { esDeKobra } = require("./_pago");
 const { limitar } = require("./_ratelimit");
 const { esServicio } = require("./_servicios");
 
@@ -50,7 +51,7 @@ module.exports = async (req, res) => {
     // El pago existe y puede estar aprobado, pero si no es el que ESTE
     // checkout originó, tratarlo como no aprobado — no se revela ni el plan
     // ni ningún otro dato del pago ajeno.
-    if (data.external_reference !== ref) {
+    if (data.external_reference !== ref || !esDeKobra(data)) {
       res.status(200).json({ approved: false, license: null, error: "referencia_no_coincide" });
       return;
     }
@@ -77,7 +78,9 @@ module.exports = async (req, res) => {
           plan: plan,
           pid: paymentId,
           email: (data.payer && data.payer.email) || null,
+          desde: data.date_approved,
         }, secret);
+        if (vencida(license)) { license = null; licenseError = "licencia_vencida"; }
       } catch (e) {
         // Plan aprobado pero desconocido para el catálogo de licencias: no
         // podemos emitir algo que la app rechazaría. Se avisa en vez de

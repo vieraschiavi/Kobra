@@ -99,6 +99,8 @@ test("con token: arma la preferencia y convierte el precio a UYU", async () => {
   assert.equal(cuerpoEnviado.items[0].currency_id, "UYU");
   assert.equal(cuerpoEnviado.items[0].unit_price, Math.round(349.0 * 40));
   assert.equal(cuerpoEnviado.metadata.plan, "pro");
+  assert.equal(cuerpoEnviado.metadata.producto, "kobra",
+    "sin la marca, un pago de otro producto de la cuenta pasa por uno de Kobra");
 });
 
 test("arma una external_reference aleatoria y la repite en back_urls (así verify-payment puede atar el pago a ESTE checkout)", async () => {
