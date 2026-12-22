@@ -590,7 +590,13 @@ def transcribir_audio(audio_path: str, idioma: str = IDIOMA_DEFAULT) -> str | No
     `idioma`: código ISO 639-1 de 2 letras para Whisper ("es" o "pt")."""
     key = os.getenv("OPENAI_API_KEY", "")
     if len(key) < 10:
-        return None
+        # Sin clave propia: la IA incluida del Pro (gateway del vendedor).
+        try:
+            from kobra import gateway as kgateway
+            r = kgateway.transcribir(audio_path, idioma)
+        except Exception:
+            r = None
+        return r["text"] if r else None
     try:
         import requests
         with open(audio_path, "rb") as f:

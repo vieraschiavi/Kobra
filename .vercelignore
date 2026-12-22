@@ -45,3 +45,6 @@ dashboard_estatico
 # era un endpoint público y contaba para el tope de 12 funciones del plan
 # Hobby. Corren en CI con `npm test`. Lo fija tests/test_vercel_funciones.py.
 api/*.test.js
+# Material comercial (estrategia, búsquedas, tracker): no es parte del sitio.
+# Sin esto, Vercel serviría marketing/ por su ruta real.
+marketing/

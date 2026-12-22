@@ -1,6 +1,8 @@
 # MV Kobra AI · reglas para buscadores.
 # Se sirve en /robots.txt por un rewrite de vercel.json. Lo verifica
 # tests/test_captacion_web.py.
+# MV Kobra AI · mvkobranzaia.com
+# Se indexa la web pública. No: la API, el monitor interno ni los paneles.
 User-agent: *
 Allow: /
 Disallow: /api/

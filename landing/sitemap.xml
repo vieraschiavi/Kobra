@@ -2,6 +2,8 @@
 <!-- MV Kobra AI · mapa del sitio. Se sirve en /sitemap.xml por un rewrite de
      vercel.json. Las tres variantes de idioma se declaran entre sí (hreflang),
      igual que los <link rel="alternate"> del <head> de la landing. -->
+<!-- Las páginas públicas, con sus variantes de idioma (hreflang). Antes no
+     había sitemap: /pt/ y /en/ solo se descubrían si alguien las enlazaba. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>

@@ -149,7 +149,9 @@ def test_el_paquete_basico_no_es_el_mismo_que_el_pro(tmpdist):
     cb = klic.validar_licencia(ed_b["token"], secreto=ed_b["secreto"])
     cp = klic.validar_licencia(ed_p["token"], secreto=ed_p["secreto"])
     assert cb["cupo_mensual"] < cp["cupo_mensual"]
-    assert "excedente" not in cb["features"] and "excedente" in cp["features"]
+    assert "gobernanza" not in cb["features"] and "gobernanza" in cp["features"]
+    assert "apis_incluidas" not in cp["features"]   # la IA la pone cada cliente
+    assert "excedente" not in cp["features"]     # ningún plan factura gestiones extra
 
 
 def test_el_zip_lleva_la_interfaz_recien_compilada(tmpdist):

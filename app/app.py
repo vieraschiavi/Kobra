@@ -1919,7 +1919,7 @@ with tab7:
             "Proveedor de IA", list(kllm.PROVEEDORES),
             index=list(kllm.PROVEEDORES).index(_prov_activo),
             format_func=lambda p: _labels_prov[p] +
-                ("" if kllm.disponible(proveedor=p) else " · ⚠ falta la key"),
+                ("" if kllm.clave_propia(p) else " · ⚠ falta la key"),
             key="llm_proveedor_sel")
 
         _col_mod, _col_act = st.columns([0.72, 0.28])
@@ -1957,7 +1957,7 @@ with tab7:
                                 {"proveedor": _prov_sel, "modelo": _mod_sel}, rol=ROL_ACTIVO)
             st.success(f"✓ Guardado: {_labels_prov[_prov_sel]} · `{_mod_sel}`. "
                       "Ya se usa en toda la plataforma.")
-            if not kllm.disponible(proveedor=_prov_sel):
+            if not kllm.clave_propia(_prov_sel):
                 st.warning(f"⚠ Falta cargar `{kllm.KEY_ENV[_prov_sel]}` arriba para que "
                           "este proveedor funcione — mientras tanto la IA degrada a plantillas.")
 

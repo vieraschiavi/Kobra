@@ -28,6 +28,7 @@ escenario dos veces da los mismos números.
 from __future__ import annotations
 
 import os
+from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -107,7 +108,7 @@ def _cartera_cruda(cfg: dict, rng: np.random.Generator) -> pd.DataFrame:
     })
 
 
-def _logistica(cfg: dict, rng: np.random.Generator) -> dict[str, pd.DataFrame]:
+def _logistica(cfg: dict, rng: np.random.Generator, hoy: date) -> dict[str, pd.DataFrame]:
     """Productos y ventas con la MISMA forma que valida `kobra.logistica`."""
     grande = cfg["peso_individuos"] < 0.5          # la distribuidora opera más
     n_prod, n_ventas = (60, 2_400) if grande else (25, 600)
@@ -123,7 +124,7 @@ def _logistica(cfg: dict, rng: np.random.Generator) -> dict[str, pd.DataFrame]:
         "stock_min": rng.integers(10, 60, n_prod),
         "lead_time_dias": rng.integers(3, 20, n_prod),
     })
-    fechas = pd.date_range("2026-02-01", "2026-08-01", freq="D")
+    fechas = pd.date_range(end=pd.Timestamp(hoy), periods=182, freq="D")
     ventas = pd.DataFrame({
         "fecha": rng.choice(fechas, n_ventas),
         "sku": rng.choice(productos["sku"], n_ventas),
@@ -135,7 +136,7 @@ def _logistica(cfg: dict, rng: np.random.Generator) -> dict[str, pd.DataFrame]:
     return {"logistica_productos": productos, "logistica_ventas": ventas}
 
 
-def _proyectos(cfg: dict, rng: np.random.Generator) -> dict[str, pd.DataFrame]:
+def _proyectos(cfg: dict, rng: np.random.Generator, hoy: date) -> dict[str, pd.DataFrame]:
     nombres = (["Apertura sucursal Este", "App de vendedores", "Depósito nuevo",
                 "Integración BI", "Flota propia"]
                if cfg["peso_individuos"] < 0.5 else
@@ -158,7 +159,9 @@ def _proyectos(cfg: dict, rng: np.random.Generator) -> dict[str, pd.DataFrame]:
                              p=[0.4, 0.25, 0.1, 0.25]),
         "responsable": rng.choice(_NOMBRES[:6], nt),
         "prioridad": rng.choice(["Alta", "Media", "Baja"], nt),
-        "vencimiento": rng.choice(pd.date_range("2026-07-01", "2026-11-30"), nt),
+        # Un mes hacia atrás (tareas vencidas) y cuatro hacia adelante.
+        "vencimiento": rng.choice(pd.date_range(
+            pd.Timestamp(hoy) - pd.Timedelta(days=31), periods=153), nt),
         "depende_de": [None] * nt,
     })
     equipo = pd.DataFrame({
@@ -229,8 +232,20 @@ def _evaluaciones_calidad(gestiones: pd.DataFrame, rng: np.random.Generator,
     return pd.DataFrame(filas)
 
 
-def generar(escenario_id: str) -> dict[str, pd.DataFrame]:
-    """Todas las tablas del escenario, en memoria. Determinista por semilla."""
+def _meses_hasta(hoy: date, n: int) -> list[str]:
+    """Los `n` últimos meses CERRADOS: el mes en curso tendría gestiones futuras."""
+    return [str(p) for p in
+            pd.period_range(end=pd.Period(hoy, freq="M") - 1, periods=n, freq="M")]
+
+
+def generar(escenario_id: str, hoy: date | None = None) -> dict[str, pd.DataFrame]:
+    """Todas las tablas del escenario, en memoria. Determinista por semilla.
+
+    Las fechas se arman contra `hoy`. Con fechas fijas la demo se vencía sola:
+    a los 90 días del último contacto (`campana.VENTANA_HISTORIAL_DIAS`) el
+    canal automático se quedaba sin historial. Los montos no dependen del día.
+    """
+    hoy = hoy or date.today()
     if escenario_id not in ESCENARIOS:
         raise ValueError(f"Escenario desconocido: {escenario_id!r}. "
                          f"Hay: {', '.join(sorted(ESCENARIOS))}.")
@@ -249,14 +264,16 @@ def generar(escenario_id: str) -> dict[str, pd.DataFrame]:
     # atrapar. La cartera scoreada ya trae todas las columnas que el generador
     # necesita (tramo_mora, producto, departamento, score_buro,
     # contactabilidad), así que se le pasa tal cual.
+    from data.generate_gestiones import MESES
     from data.generate_gestiones import generar as gen_gestiones
     gestiones = gen_gestiones(
         seed=cfg["seed"] + 1, cartera=scored,
-        gestiones_por_gestor_mes=14 if cfg["peso_individuos"] > 0.5 else 10)
+        gestiones_por_gestor_mes=14 if cfg["peso_individuos"] > 0.5 else 10,
+        meses=_meses_hasta(hoy, len(MESES)))
 
     return {"kobra_scored": scored, "kobra_gestiones": gestiones,
             "calidad_evaluaciones": _evaluaciones_calidad(gestiones, rng),
-            **_logistica(cfg, rng), **_proyectos(cfg, rng)}
+            **_logistica(cfg, rng, hoy), **_proyectos(cfg, rng, hoy)}
 
 
 def activar(escenario_id: str, dir_datos: str) -> dict:
