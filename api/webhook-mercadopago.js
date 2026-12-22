@@ -196,7 +196,9 @@ module.exports = async (req, res) => {
                     "estado:", data.status, "payment_id:", paymentId,
                     "plan:", plan, "monto:", monto, "email:", email);
       const clave = process.env.RESEND_API_KEY;
-      if (clave && esServicio(plan)) {
+      // Una sola consulta al freno: cada llamada gasta un cupo.
+      const avisar = clave && permitirMail(paymentId);
+      if (avisar && esServicio(plan)) {
         // Un pago de soporte nunca emitió licencia: no hay nada que revisar
         // del lado del programa, solo que ese mes de soporte quedó sin pagar.
         await enviarUno(clave, AVISOS_AL_DUENO,
@@ -204,8 +206,7 @@ module.exports = async (req, res) => {
           `MercadoPago informó "${data.status}" sobre un pago de ${SERVICIOS[plan].title}.\n\n` +
           `Nº de operación: ${paymentId}\nMonto: ${monto}\nComprador: ${email}\n\n` +
           "Ese pago no emitió licencia. El cliente queda sin ese mes de soporte pago.");
-      } else if (clave) {
-      if (clave && permitirMail(paymentId)) {
+      } else if (avisar) {
         await enviarUno(clave, AVISOS_AL_DUENO,
           `MV Kobra AI · ${data.status} — revisar licencia del pago ${paymentId}`,
           `MercadoPago informó "${data.status}" sobre un pago que ya recibió licencia.\n\n` +

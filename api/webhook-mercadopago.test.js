@@ -491,6 +491,8 @@ test("contracargo de un pago de soporte: avisa sin hablar de una licencia que nu
   assert.equal(mails.length, 1);
   assert.match(mails[0].subject, /soporte/);
   assert.ok(!/ya recibió licencia/.test(mails[0].text));
+});
+
 // ---------------------------------------------------------------------------
 // La URL es pública: cualquiera puede repetir el aviso de un pago que existe.
 // ---------------------------------------------------------------------------
