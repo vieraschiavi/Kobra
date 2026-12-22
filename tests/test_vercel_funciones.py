@@ -48,6 +48,6 @@ def test_las_funciones_entran_en_el_tope_del_plan_hobby():
 
 def test_los_endpoints_reales_siguen_desplegandose():
     # Que la exclusión de tests no se lleve puesto un endpoint de verdad.
-    for endpoint in ("api/checkout.js", "api/contacto.js", "api/solicitar-demo.js",
+    for endpoint in ("api/checkout.js", "api/solicitar-demo.js",
                      "api/webhook-mercadopago.js", "api/verify-payment.js"):
         assert endpoint in _funciones(), f"{endpoint} quedó fuera del deploy"

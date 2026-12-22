@@ -436,30 +436,6 @@ def test_el_mismo_pago_avisado_dos_veces_emite_una_sola_licencia(entorno, monkey
     assert segunda.get("repetido") is True, "el reintento volvió a emitir"
 
 
-def test_webhook_pago_de_soporte_no_emite_licencia(entorno, monkeypatch):
-    """El soporte mensual de Starter (US$49) se cobra pero no se licencia: el
-    cliente ya tiene su licencia de 365 días. Antes caía en "plan no
-    licenciable" y quedaba como un pago para resolver a mano."""
-    app_mod, licencias, uso, descargas = entorno
-    assert licencias.SERVICIOS_VENTA["soporte_starter"]["precio"] == 49.0
-    monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-token")
-    monkeypatch.setattr(
-        app_mod.requests, "get",
-        lambda *a, **k: _RespuestaFalsaMP(True, {
-            "status": "approved", "metadata": {"plan": "soporte_starter"}}))
-    client = TestClient(app_mod.app)
-    r = client.post("/webhooks/mercadopago", json={"type": "payment", "data": {"id": "4949"}})
-    assert r.status_code == 200
-    d = r.json()
-    assert d["licencia"] is False
-    assert d["servicio"] == "soporte_starter"
-    assert len(d["hasta"]) == 10
-
-
-def test_webhook_pago_de_soporte_es_idempotente(entorno, monkeypatch):
-    """MercadoPago reintenta el aviso: el mismo pago de soporte se registra
-    una sola vez."""
-    app_mod, licencias, uso, descargas = entorno
 @pytest.mark.parametrize("disfraz", ["0999", "999?x=1", "999/../999", "999 9", "-999", "٩٩٩"])
 def test_webhook_rechaza_un_numero_de_pago_disfrazado(entorno, monkeypatch, disfraz):
     """El id va en la URL de MercadoPago y es la clave que evita emitir dos
@@ -484,6 +460,41 @@ def test_webhook_ignora_el_pago_de_otro_producto(entorno, monkeypatch):
     monkeypatch.setattr(
         app_mod.requests, "get",
         lambda *a, **k: _RespuestaFalsaMP(True, {
+            "status": "approved",
+            "metadata": {"plan": "pro", "producto": "otro", "email": "compra@mail.com"}}))
+    r = TestClient(app_mod.app).post(
+        "/webhooks/mercadopago", json={"type": "payment", "data": {"id": "4321"}})
+    assert r.json() == {"ok": True, "ignorado": True}
+
+
+def test_webhook_pago_de_soporte_no_emite_licencia(entorno, monkeypatch):
+    """El soporte mensual de Starter (US$49) se cobra pero no se licencia: el
+    cliente ya tiene su licencia de 365 días. Antes caía en "plan no
+    licenciable" y quedaba como un pago para resolver a mano."""
+    app_mod, licencias, uso, descargas = entorno
+    assert licencias.SERVICIOS_VENTA["soporte_starter"]["precio"] == 49.0
+    monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-token")
+    monkeypatch.setattr(
+        app_mod.requests, "get",
+        lambda *a, **k: _RespuestaFalsaMP(True, {
+            "status": "approved", "metadata": {"plan": "soporte_starter"}}))
+    client = TestClient(app_mod.app)
+    r = client.post("/webhooks/mercadopago", json={"type": "payment", "data": {"id": "4949"}})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["licencia"] is False
+    assert d["servicio"] == "soporte_starter"
+    assert len(d["hasta"]) == 10
+
+
+def test_webhook_pago_de_soporte_es_idempotente(entorno, monkeypatch):
+    """MercadoPago reintenta el aviso: el mismo pago de soporte se registra
+    una sola vez."""
+    app_mod, licencias, uso, descargas = entorno
+    monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-token")
+    monkeypatch.setattr(
+        app_mod.requests, "get",
+        lambda *a, **k: _RespuestaFalsaMP(True, {
             "status": "approved", "metadata": {"plan": "soporte_starter"}}))
     client = TestClient(app_mod.app)
     aviso = {"type": "payment", "data": {"id": "5050"}}
@@ -491,8 +502,3 @@ def test_webhook_ignora_el_pago_de_otro_producto(entorno, monkeypatch):
     segundo = client.post("/webhooks/mercadopago", json=aviso).json()
     assert "repetido" not in primero
     assert segundo["repetido"] is True and segundo["licencia"] is False
-            "status": "approved",
-            "metadata": {"plan": "pro", "producto": "otro", "email": "compra@mail.com"}}))
-    r = TestClient(app_mod.app).post(
-        "/webhooks/mercadopago", json={"type": "payment", "data": {"id": "4321"}})
-    assert r.json() == {"ok": True, "ignorado": True}
