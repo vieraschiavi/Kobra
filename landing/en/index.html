@@ -107,6 +107,30 @@ nav .wrap{display:flex;align-items:center;gap:16px;height:60px}
   border:1px solid var(--line);border-radius:26px;margin-top:14px;overflow:hidden}
 .hero .hgrid{position:relative;z-index:2;display:grid;grid-template-columns:1.08fr .92fr;gap:40px;align-items:center;padding:56px}
 @media(max-width:920px){.hero .hgrid{grid-template-columns:1fr;padding:38px 30px;gap:30px}}
+/* Escena 3D (landing/hero3d.js): la cartera como nube de deudores. Va detrás
+   del contenido y se funde hacia la izquierda para no competir con el texto.
+   Arranca invisible y aparece cuando el script confirma que dibujó: sin
+   WebGL, o si el script no carga, el hero queda exactamente como antes. */
+#hero3d{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  opacity:0;transition:opacity 1.4s ease;
+  -webkit-mask-image:linear-gradient(90deg,transparent 18%,#000 52%);
+          mask-image:linear-gradient(90deg,transparent 18%,#000 52%)}
+#hero3d.listo{opacity:1}
+.leyenda3d{position:absolute;right:22px;bottom:16px;z-index:2;margin:0;display:none;
+  font-size:12px;color:var(--faint);background:rgba(8,21,39,.55);border:1px solid var(--line);
+  border-radius:999px;padding:6px 12px;backdrop-filter:blur(6px)}
+#hero3d.listo ~ .leyenda3d{display:block}
+.leyenda3d .pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 5px 0 2px;
+  background:#2f74c0;vertical-align:middle}
+.leyenda3d .pt.am{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+@media(max-width:920px){
+  #hero3d{-webkit-mask-image:linear-gradient(180deg,transparent 30%,#000 75%);
+                  mask-image:linear-gradient(180deg,transparent 30%,#000 75%);opacity:0}
+  #hero3d.listo{opacity:.95}
+  .leyenda3d{left:16px;right:16px;bottom:12px;text-align:center;border-radius:14px;font-size:11px;line-height:1.5}}
+.bandpres{display:block;margin-top:18px;font-size:14.5px;color:var(--muted)}
+.bandpres a{color:var(--amber);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(242,180,65,.4)}
+.bandpres a:hover,.bandpres a:focus-visible{border-bottom-color:var(--amber)}
 .kick{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.05em;
   color:var(--amber);background:rgba(242,180,65,.1);border:1px solid rgba(242,180,65,.28);
   padding:6px 13px;border-radius:30px;margin-bottom:20px;text-transform:uppercase}
@@ -424,6 +448,10 @@ nav{background:rgba(8,19,36,.62);
 <!-- Capa del spotlight: la pinta el CSS siguiendo al cursor. Decorativa
      pura, por eso queda fuera del flujo del contenido. -->
 <div class="spot" aria-hidden="true"></div>
+<!-- La cartera en 3D (landing/hero3d.js). El canvas es decorativo para el
+     lector de pantalla; lo que significa lo dice la leyenda, que es texto. -->
+<canvas id="hero3d" aria-hidden="true"></canvas>
+<p class="leyenda3d" data-i="h3d"><span class="pt"></span>un deudor de una cartera de muestra <span class="pt am"></span>los que más dejan hoy, unidos en el orden en que se llaman</p>
 <div class="hgrid">
   <div>
     <span class="kick"><span class="dot"></span><span data-i="kick">IA para cobranzas · voz natural</span></span>
@@ -652,6 +680,7 @@ nav{background:rgba(8,19,36,.62);
   <p data-i="bandp">Una demostración en vivo, uno a uno, con tus números y tus preguntas.</p>
   <a href="/pedir-demo" class="btn btn-a" data-i="bandcta" data-evento="pedir_demo">Pedir una demo</a>
   <a href="#" class="btn btn-o" data-agenda hidden data-i="bandagenda">o elegí un horario de 20 minutos</a>
+  <span class="bandpres" data-i="bandpres">¿Lo tenés que llevar a tu gerencia? Bajá la presentación de punta a punta: <a href="/landing/descargas/MVKobraAI_Presentacion_Gerencia.pdf" download data-evento="bajar_presentacion">PDF</a> · <a href="/landing/descargas/MVKobraAI_Presentacion_Gerencia.pptx" download data-evento="bajar_presentacion">PowerPoint</a></span>
 </div></div></section>
 
 <!-- PROGRAMA CLIENTES FUNDADORES (white). La oferta de la estrategia
@@ -788,6 +817,8 @@ nav{background:rgba(8,19,36,.62);
 <script>
 var I18N={
   pt:{
+    h3d:'<span class="pt"></span>um devedor de uma carteira de exemplo <span class="pt am"></span>os que mais rendem hoje, unidos na ordem em que são chamados',
+    bandpres:"Precisa levar para a sua diretoria? Baixe a apresentação de ponta a ponta (em espanhol): <a href=\"/landing/descargas/MVKobraAI_Presentacion_Gerencia.pdf\" download data-evento=\"bajar_presentacion\">PDF</a> · <a href=\"/landing/descargas/MVKobraAI_Presentacion_Gerencia.pptx\" download data-evento=\"bajar_presentacion\">PowerPoint</a>",
     nav1:"Funcionalidades",nav2:"Perguntas",navp:"O filme",nav3:"Planos",navd:"Demo",navr:"Fundadores",navc:"Contato",navbuy:"Comprar",
     pfey:"O filme",pfh:"Da inadimplência à recuperação: a demo completa",
     pfl:"Um único vídeo, sem cortes, sobre a plataforma real: a situação de partida com a inadimplência na tela, a carteira pontuada com o ProbPago, o agente IA por voz e WhatsApp, o portal de pagamentos, o painel conversacional, governança, KPIs próprios, AutoML, logística e projetos — até o resultado. Dados 100% sintéticos. Há um filme por idioma: troque o idioma acima e o vídeo muda, com o programa e a voz em espanhol, português ou inglês.",
@@ -867,6 +898,8 @@ var I18N={
     fagenda:"Agende 20 minutos"
   },
   en:{
+    h3d:'<span class="pt"></span>one debtor from a sample portfolio <span class="pt am"></span>the ones worth most today, linked in the order they get called',
+    bandpres:"Need to take it to your management? Download the end-to-end deck (in Spanish): <a href=\"/landing/descargas/MVKobraAI_Presentacion_Gerencia.pdf\" download data-evento=\"bajar_presentacion\">PDF</a> · <a href=\"/landing/descargas/MVKobraAI_Presentacion_Gerencia.pptx\" download data-evento=\"bajar_presentacion\">PowerPoint</a>",
     nav1:"Features",nav2:"Questions",navp:"The film",nav3:"Plans",navd:"Demo",navr:"Founders",navc:"Contact",navbuy:"Buy",
     pfey:"The film",pfh:"From arrears to recovery: the full demo",
     pfl:"A single uncut video against the real platform: the starting point with arrears on screen, the portfolio scored with ProbPago, the AI agent on voice and WhatsApp, the payment portal, the conversational board, governance, custom KPIs, AutoML, logistics and projects — all the way to the result. 100% synthetic data. There is one film per language: switch the language above and the video switches with it — the software and the voice in Spanish, Portuguese or English.",
@@ -1329,5 +1362,8 @@ if(btnResena){btnResena.addEventListener('click',function(){
   }, {passive:true});
 })();
 </script>
+<!-- Escena 3D del hero. Módulo: se carga diferido y no frena el primer
+     pintado; si falla, el hero queda como antes. -->
+<script type="module" src="/landing/hero3d.js"></script>
 </body>
 </html>
