@@ -1,106 +1,105 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:07.125
+00:00:00.000 --> 00:00:06.240
 Así arranca una cobranza real: la mora crece,
 el panel lo muestra y el tiempo no alcanza.
 
 2
-00:00:07.924 --> 00:00:14.677
+00:00:06.641 --> 00:00:14.281
 Primero, medir el problema en serio: antigüedad de saldos,
 DSO y efectividad, calculados sobre la cartera.
 
 3
-00:00:15.477 --> 00:00:23.414
+00:00:14.684 --> 00:00:21.684
 El cambio empieza acá: subís tu cartera y Kobra la scorea
 al instante, con la probabilidad de pago y sus razones.
 
 4
-00:00:24.214 --> 00:00:32.465
+00:00:22.087 --> 00:00:29.767
 ProbPago ordena la cartera por lo que de verdad se puede recuperar:
 estrategia, descuento justo y guion para cada deudor.
 
 5
-00:00:33.266 --> 00:00:38.579
+00:00:30.171 --> 00:00:35.651
 La agenda arma el día sola:
 a quién contactar, cuándo y por qué canal.
 
 6
-00:00:39.384 --> 00:00:46.974
+00:00:36.176 --> 00:00:42.966
 Y el gestor de inteligencia artificial ejecuta: llama con voz natural
 al número del caso y negocia por WhatsApp.
 
 7
-00:00:47.024 --> 00:00:55.182
+00:00:43.016 --> 00:00:49.776
 Acá genera el cobro delante tuyo, con su QR para escanear,
 y el saldo que queda se negocia en la misma pantalla.
 
 8
-00:00:55.979 --> 00:01:02.000
+00:00:50.176 --> 00:00:56.016
 El deudor también puede pagar solo:
 entra al portal con un QR o un link, y paga.
 
 9
-00:01:02.800 --> 00:01:09.855
+00:00:56.415 --> 00:01:02.695
 El tablero conversacional responde en tu idioma:
 cada número sale de tus datos, no de una estimación.
 
 10
-00:01:10.655 --> 00:01:16.526
+00:01:03.097 --> 00:01:08.257
 ¿Una duda sobre el producto? El asistente contesta al lado,
 con la documentación adentro.
 
 11
-00:01:17.324 --> 00:01:22.650
+00:01:09.100 --> 00:01:15.220
 El equipo humano se mide acá:
 recupero por gestor, por mes y por canal.
 
 12
-00:01:23.449 --> 00:01:28.949
+00:01:15.623 --> 00:01:21.623
 Y calidad revisa cada gestión:
 horarios, topes y lista de no contactar, siempre.
 
 13
-00:01:29.748 --> 00:01:33.623
+00:01:22.025 --> 00:01:27.255
 Ingeniería de datos incluida: conectá SQL, CSV o Excel.
 
 14
-00:01:33.673 --> 00:01:42.028
+00:01:27.305 --> 00:01:35.025
 Subimos la cartera y la perfila sola: tipos, claves, calidad
 y features listas — sin escribir una línea de código.
 
 15
-00:01:42.827 --> 00:01:49.998
+00:01:35.427 --> 00:01:41.907
 Gobernanza responde qué dato es personal, quién lo ve
 y qué calidad tiene, en las seis dimensiones DAMA.
 
 16
-00:01:50.799 --> 00:01:56.832
+00:01:42.311 --> 00:01:48.071
 KPIs propios: definí tu indicador con una fórmula
 y usalo en todo el tablero.
 
 17
-00:01:57.631 --> 00:02:04.234
+00:01:48.473 --> 00:01:55.503
 AutoML entrena acá mismo con tu propio dataset. Mirá:
 subimos el histórico y elegimos qué predecir.
 
 18
-00:02:04.284 --> 00:02:12.199
+00:01:55.553 --> 00:02:03.073
 Prueba varios modelos y se queda con el mejor. La métrica que muestra
 sale de un holdout que no se usó para elegir nada.
 
 19
-00:02:12.996 --> 00:02:18.530
+00:02:03.473 --> 00:02:09.913
 Logística, un módulo aparte: qué ofertar,
 qué reponer y a qué cliente recuperar.
 
 20
-00:02:19.330 --> 00:02:24.017
+00:02:10.314 --> 00:02:15.294
 Y Proyectos: salud del portafolio
 y backlog ordenado por valor esperado.
 
 21
-00:02:25.330 --> 00:02:32.721
+00:02:16.316 --> 00:02:24.036
 El resultado se mide acá: más recupero con menos gestiones.
 MV Kobra AI, de punta a punta. mvkobranzaia.com
-

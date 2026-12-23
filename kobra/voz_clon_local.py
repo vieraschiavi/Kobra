@@ -183,13 +183,25 @@ def _toma_creible(muestras: int, sr: int, texto: str) -> bool:
     dura mucho más de lo que el texto justifica. El castellano hablado va a
     ~14 caracteres por segundo; se deja el doble de margen más 1,5 s de colchón
     para frases muy cortas, así que solo se descartan tomas claramente rotas.
+
+    El defecto contrario también pasa: el modelo corta antes de tiempo
+    ("forcing EOS") y se come el final de la frase. Una frase de más de 40
+    caracteres que dura menos del 60% de lo esperable a 14 car/s es una toma
+    cortada (hablar a más de ~23 car/s no lo hace nadie).
     """
-    return muestras / float(sr or 1) <= len(texto) / 14.0 * 2.0 + 1.5
+    if not sr:
+        return True
+    segundos = muestras / float(sr)
+    if len(texto) >= 40 and segundos < len(texto) / 14.0 * 0.6:
+        return False
+    return segundos <= len(texto) / 14.0 * 2.0 + 1.5
 
 
 def sintetizar(texto: str, voice_id: str | None = None, api_key: str | None = None,
                modelo: str | None = None, referencia: str | None = None,
-               idioma: str = "es", formato: str = "mp3") -> dict:
+               idioma: str = "es", formato: str = "mp3",
+               exaggeration: float = 0.4, cfg_weight: float = 0.6,
+               max_chars: int = 90, semilla: int | None = None) -> dict:
     """Sintetiza `texto` clonando la voz de `referencia`.
 
     Misma firma y mismo dict de retorno que `voz_tts.sintetizar`, para que sea
@@ -200,6 +212,13 @@ def sintetizar(texto: str, voice_id: str | None = None, api_key: str | None = No
 
     `formato="wav"` devuelve WAV sin pasar por ffmpeg: es lo que usa la
     pantalla para escuchar la voz, y el navegador lo reproduce igual.
+
+    `exaggeration`/`cfg_weight` dan el estilo: los valores por defecto son
+    los de una llamada de cobranza (sobria). Una locución de video pide algo
+    más de expresión y un `cfg_weight` más bajo, que deja hablar a un ritmo
+    natural en vez de pausado. `max_chars` decide cuánto texto va por toma:
+    una frase de subtítulo entera suena mejor de corrido que partida en dos.
+    `semilla` fija el azar del modelo: la misma frase da el mismo audio.
 
     Nunca levanta excepción: ante cualquier fallo devuelve ok=False con el
     motivo, para no cortar un build por un problema de audio.
@@ -223,18 +242,22 @@ def sintetizar(texto: str, voice_id: str | None = None, api_key: str | None = No
         # mejor prosodia y evitan el pico de memoria que puede tumbar el
         # proceso en una máquina sin GPU.
         trozos, sr = [], 24000
-        for frase in _partir_en_frases(texto):
+        for frase in _partir_en_frases(texto, max_chars=max_chars):
             # Si la toma sale trabada (el modelo repitiendo), se reintenta:
             # es no determinístico, así que otra pasada suele salir limpia.
             # Se queda con la última si ninguna convence — audio imperfecto es
             # mejor que ningún audio, y el turno igual queda utilizable.
             for _intento in range(3):
+                if semilla is not None:
+                    import torch
+                    torch.manual_seed(semilla + _intento)
                 if nombre == "chatterbox":
                     # exaggeration bajo y cfg_weight algo alto = lectura sobria,
                     # sin sobreactuar: es una llamada de cobranza, no un audiolibro.
                     wav = motor.generate(frase, language_id=idioma,
                                          **({"audio_prompt_path": ref} if ref else {}),
-                                         exaggeration=0.4, cfg_weight=0.6, temperature=0.7)
+                                         exaggeration=exaggeration, cfg_weight=cfg_weight,
+                                         temperature=0.7)
                     trozo = wav.squeeze(0).cpu().numpy() if hasattr(wav, "cpu") else np.asarray(wav)
                     sr = motor.sr
                 else:

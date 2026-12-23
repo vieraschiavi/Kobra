@@ -94,6 +94,14 @@ VOCES = {
     # sobre textos de LibriVox, también de dominio público).
     "en_US-ljspeech-high": {"licencia": "dominio público", "region": "us",
                             "copyleft": False, "idioma": "en"},
+    # No es de piper: es la voz del video del Copiloto, clonada con Chatterbox
+    # (Resemble AI, licencia MIT, corre local y gratis). Habla los tres
+    # idiomas con el mismo timbre, así que todo el material del producto
+    # queda con UNA voz. La muestra es material propio: no hay licencia de
+    # terceros sobre el timbre.
+    "clon-copiloto": {"licencia": "MIT (Chatterbox) · voz propia",
+                      "region": "multilingüe", "copyleft": False,
+                      "idioma": "*"},
 }
 
 # Qué voz narra cada idioma. La del castellano es la rioplatense elegida a
@@ -102,6 +110,36 @@ VOCES = {
 VOZ_POR_IDIOMA = {"es": "es_AR-daniela-high", "pt": "pt_BR-faber-medium",
                   "en": "en_US-ljspeech-high"}
 PIPER_VOZ = "es_AR-daniela-high"
+VOZ_CHATTERBOX = "clon-copiloto"
+# La muestra a clonar: la locución del video del Copiloto. Chatterbox usa los
+# primeros ~10 s, que son voz limpia.
+REFERENCIA_CHATTERBOX = os.path.join(VIDEO_DIR, "MVKobraAI_Copiloto_Demo.mp4")
+# Estilo de locución. Medido en la muestra que aprobó el dueño: más expresión
+# que la llamada de cobranza (0,4) y `cfg_weight` bajo, que deja un ritmo de
+# conversación (~150 pal/min) sin tener que estirar el audio después.
+CHATTERBOX_EXPRESION = 0.45
+CHATTERBOX_CFG = 0.4
+CHATTERBOX_SEMILLA = 42
+
+# Cómo se DICEN las siglas y los nombres propios. Solo cambia lo que oye el
+# sintetizador: el subtítulo muestra el texto del guion tal cual. Sin esto,
+# "DSO" sale "dozo" y "ProbPago" sale "propago" (medido transcribiendo la voz).
+PRONUNCIACION = {
+    "es": {"ProbPago": "Prob Pago", "DSO": "de ese o", "KPIs": "ka pe is",
+           "AutoML": "auto eme ele", "CSV": "ce ese ve", "QR": "cu erre",
+           "SQL": "ese cu ele", "DAMA": "Dama", "MV Kobra AI": "eme ve Cobra ei ai",
+           "Kobra": "Cobra", "scorea": "escorea", "WhatsApp": "guatsap",
+           "mvkobranzaia.com": "eme ve cobranza i a punto com"},
+    "pt": {"ProbPago": "Prob Pago", "DSO": "dê esse ó", "KPIs": "cá pê is",
+           "AutoML": "auto eme ele", "CSV": "cê esse vê", "QR": "quê erre",
+           "SQL": "esse quê ele", "DAMA": "Dama", "MV Kobra AI": "eme vê Cobra ei ai",
+           "Kobra": "Cobra", "WhatsApp": "uatsap",
+           "mvkobranzaia.com": "eme vê cobranza i a ponto com"},
+    "en": {"ProbPago": "Prob Pago", "DSO": "D S O", "KPIs": "K P Is",
+           "AutoML": "Auto M L", "CSV": "C S V", "QR": "Q R", "SQL": "S Q L",
+           "DAMA": "Dama", "MV Kobra AI": "M V Cobra A I", "Kobra": "Cobra",
+           "mvkobranzaia.com": "M V cobranza I A dot com"},
+}
 PIPER_DIR = os.environ.get("PIPER_VOICES_DIR",
                            os.path.join(tempfile.gettempdir(), "piper_voices"))
 
@@ -164,9 +202,80 @@ def duracion(ruta: str) -> float:
 #  Motores de voz
 # --------------------------------------------------------------------------
 def motor_disponible() -> str:
-    """`elevenlabs` si hay clave configurada, si no `piper`."""
-    from kobra import voz_tts
-    return "elevenlabs" if voz_tts.api_key_configurada() else "piper"
+    """`elevenlabs` si hay clave configurada; si no, `chatterbox` si está
+    instalado (voz natural, local y gratis); si no, `piper`."""
+    from kobra import voz_clon_local, voz_tts
+    if voz_tts.api_key_configurada():
+        return "elevenlabs"
+    if voz_clon_local.motor_disponible() == "chatterbox":
+        return "chatterbox"
+    return "piper"
+
+
+def para_la_voz(texto: str, idioma: str | None) -> str:
+    """El texto como lo tiene que pronunciar el sintetizador (ver
+    PRONUNCIACION). Reemplaza palabras enteras, las más largas primero, para
+    que "MV Kobra AI" gane antes que "Kobra" suelto."""
+    import re
+    tabla = PRONUNCIACION.get(idioma or "", {})
+    for escrito in sorted(tabla, key=len, reverse=True):
+        texto = re.sub(rf"(?<!\w){re.escape(escrito)}(?!\w)", tabla[escrito], texto)
+    return texto
+
+
+def recortar_cola(crudo: bytes, umbral_db: float = -35.0, hueco_s: float = 0.35,
+                  cola_max_s: float = 0.9) -> bytes:
+    """Saca el murmullo que Chatterbox a veces agrega al terminar la frase.
+
+    Medido transcribiendo la película en inglés: dos frases terminaban con
+    medio segundo de sílabas inventadas ("Emily") DESPUÉS de un silencio. El
+    patrón es siempre ese: la frase termina, hay un hueco, y viene un sonido
+    corto. Si en el último tramo aparece un hueco de al menos `hueco_s`
+    seguido de menos de `cola_max_s` de sonido, se corta en el hueco. Una
+    frase real no termina con una palabra suelta tan separada de la anterior.
+    """
+    import numpy as np
+    import soundfile as sf
+    audio, sr = sf.read(io.BytesIO(crudo), dtype="float32")
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    ventana = int(sr * 0.02)
+    if ventana == 0 or len(audio) < ventana * 10:
+        return crudo
+    n = len(audio) // ventana
+    rms = np.sqrt((audio[: n * ventana].reshape(n, ventana) ** 2).mean(axis=1))
+    sonido = 20 * np.log10(rms + 1e-9) > umbral_db
+    idx = np.flatnonzero(sonido)
+    if not len(idx):
+        return crudo
+    ultimo = idx[-1] + 1                       # fin del último sonido
+    # Buscar hacia atrás el inicio del último bloque de sonido.
+    inicio_cola = ultimo
+    while inicio_cola > 0 and sonido[inicio_cola - 1]:
+        inicio_cola -= 1
+    if (ultimo - inicio_cola) * 0.02 >= cola_max_s:
+        return crudo
+    fin_hueco = inicio_cola
+    ini_hueco = fin_hueco
+    while ini_hueco > 0 and not sonido[ini_hueco - 1]:
+        ini_hueco -= 1
+    if ini_hueco == 0 or (fin_hueco - ini_hueco) * 0.02 < hueco_s:
+        return crudo
+    corte = min(len(audio), (ini_hueco + 5) * ventana)   # + 0,1 s de aire
+    buf = io.BytesIO()
+    sf.write(buf, audio[:corte], sr, format="WAV")
+    return buf.getvalue()
+
+
+def _wav_chatterbox(texto: str, idioma: str) -> bytes:
+    from kobra import voz_clon_local
+    res = voz_clon_local.sintetizar(
+        texto, referencia=REFERENCIA_CHATTERBOX, idioma=idioma, formato="wav",
+        exaggeration=CHATTERBOX_EXPRESION, cfg_weight=CHATTERBOX_CFG,
+        max_chars=200, semilla=CHATTERBOX_SEMILLA)
+    if not res.get("ok"):
+        raise RuntimeError(f"Chatterbox falló: {res.get('error')}")
+    return recortar_cola(res["audio"])
 
 
 def _wav_elevenlabs(texto: str) -> bytes:
@@ -205,12 +314,18 @@ def _wav_piper(texto: str, escala: float | None = None, voz: str | None = None) 
 
 
 def sintetizar_cue(texto: str, motor: str, escala: float | None = None,
-                   voz: str | None = None) -> bytes:
+                   voz: str | None = None, idioma: str | None = None) -> bytes:
     """Un cue → bytes de audio. El salto de línea del subtítulo es corte
     visual, no una pausa: se lee de corrido."""
     texto = texto.replace("\n", " ").strip()
+    if idioma is None and voz in VOCES and VOCES[voz]["idioma"] != "*":
+        idioma = VOCES[voz]["idioma"]
+    if motor in ("elevenlabs", "chatterbox"):
+        texto = para_la_voz(texto, idioma or "es")
     if motor == "elevenlabs":
         return _wav_elevenlabs(texto)
+    if motor == "chatterbox":
+        return _wav_chatterbox(texto, idioma or "es")
     return _wav_piper(texto, escala=escala, voz=voz)
 
 
@@ -232,7 +347,8 @@ def duracion_objetivo(texto: str, ventana: float) -> float:
     return min(ideal, ventana * RELLENO_MAX) if ventana > 0 else ideal
 
 
-def _a_ritmo(texto: str, ventana: float, motor: str, voz: str | None):
+def _a_ritmo(texto: str, ventana: float, motor: str, voz: str | None,
+             idioma: str | None = None):
     """Sintetiza la frase corrigiendo la velocidad hasta dar con el ritmo.
 
     Devuelve `(audio, duración, escala)`. Cada pasada mide lo que salió y
@@ -242,7 +358,7 @@ def _a_ritmo(texto: str, ventana: float, motor: str, voz: str | None):
     un 32%, no un 50%— porque cada intento parte de lo MEDIDO y no de lo
     supuesto.
     """
-    audio = sintetizar_cue(texto, motor, voz=voz)
+    audio = sintetizar_cue(texto, motor, voz=voz, idioma=idioma)
     dur = _dur_wav(audio)
     objetivo = duracion_objetivo(texto, ventana)
     if motor != "piper" or objetivo <= 0 or dur <= 0:
@@ -284,9 +400,9 @@ def construir(salida: str = SALIDA, motor: str | None = None,
     """
     cues = SUITE_CUES if cues is None else cues
     motor = motor or motor_disponible()
-    if motor not in ("elevenlabs", "piper"):
+    if motor not in ("elevenlabs", "piper", "chatterbox"):
         raise ValueError(f"motor desconocido: {motor!r}")
-    voz = voz or PIPER_VOZ
+    voz = voz or (VOZ_CHATTERBOX if motor == "chatterbox" else PIPER_VOZ)
     if motor == "piper" and voz not in VOCES:
         raise ValueError(f"voz desconocida: {voz!r} (hay {sorted(VOCES)})")
     if not os.path.exists(entrada):
@@ -304,7 +420,8 @@ def construir(salida: str = SALIDA, motor: str | None = None,
         ruta = os.path.join(tmp, f"cue_{n:02d}.wav")
         # El ritmo se corrige acá, midiendo. Con ElevenLabs no: re-sintetizar
         # cuesta por carácter y ahí la velocidad se ajusta desde la voz.
-        audio, d, _esc = _a_ritmo(textos[idioma], _fin - ini, motor, voz)
+        audio, d, _esc = _a_ritmo(textos[idioma], _fin - ini, motor, voz,
+                                  idioma=idioma)
         with open(ruta, "wb") as f:
             f.write(audio)
         if d <= 0:                          # motor que no devuelve WAV
@@ -326,8 +443,8 @@ def construir(salida: str = SALIDA, motor: str | None = None,
     inf = montar(entrada, salida, pistas, dur_video=dur_video, fin_audio=fin_audio)
     return {
         **inf, "motor": motor,
-        "voz": voz if motor == "piper" else "elevenlabs",
-        "licencia": VOCES[voz]["licencia"] if motor == "piper" else "-",
+        "voz": "elevenlabs" if motor == "elevenlabs" else voz,
+        "licencia": VOCES[voz]["licencia"] if motor != "elevenlabs" else "-",
         "cues": len(pistas), "avisos": avisos,
         "hueco_max_s": max(huecos) if huecos else 0.0,
         "wpm": ritmos,
@@ -403,7 +520,8 @@ def montar(entrada: str, salida: str, pistas: list[tuple[str, float]],
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    p.add_argument("--motor", choices=("elevenlabs", "piper"), default=None)
+    p.add_argument("--motor", choices=("elevenlabs", "piper", "chatterbox"),
+                   default=None)
     p.add_argument("--voz", choices=sorted(VOCES), default=None,
                    help="voz de piper (por defecto la rioplatense)")
     p.add_argument("--salida", default=SALIDA)

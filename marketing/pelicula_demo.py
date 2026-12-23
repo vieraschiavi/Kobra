@@ -26,6 +26,11 @@ Cómo se hace, y por qué así:
   subtítulos pegados: se graba el programa con la interfaz en ese idioma
   (menú incluido) y se narra con una voz de ese idioma. Un gerente en San
   Pablo ve el producto en portugués, hablado en portugués.
+* **La voz es la del video del Copiloto, clonada con Chatterbox** (MIT,
+  local, gratis) en los tres idiomas. La versión anterior usaba voces de
+  piper estiradas hasta un 60% para llenar cada pantalla: sonaba arrastrada y
+  "a IA". Con ElevenLabs configurado gana ElevenLabs; sin ninguno de los dos,
+  piper sigue como respaldo.
 * **La duración de cada escena la decide la voz, no una estimación.** Primero
   se sintetiza y se MIDE la narración de cada escena; recién ahí se sabe
   cuánto tiene que durar la pantalla. Así se acaban los silencios largos
@@ -64,9 +69,13 @@ VIEWPORT = {"width": 1280, "height": 800}   # igual que los otros videos
 # Aire entre el final de una frase y el cambio de pantalla. Es lo único que
 # se "estima" del tiempo, y es chico a propósito: con 1,4 s la película
 # respira sin que se sienta que quedó colgada. El resto lo pone la voz.
-RESPIRO_S = 1.4
+#
+# Con la voz de Chatterbox (2026-12) se bajó de 1,4 a 1,0 s y la pausa entre
+# frases de 0,5 a 0,4 s: una voz que respira sola no necesita tanto colchón,
+# y el silencio de más era parte de lo que sonaba "a máquina".
+RESPIRO_S = 1.0
 # Entre dos frases de la misma escena: lo que dura una coma larga.
-PAUSA_ENTRE_FRASES_S = 0.5
+PAUSA_ENTRE_FRASES_S = 0.4
 # Piso por escena: una pantalla que aparece menos de esto no se llega a
 # mirar, aunque su frase sea corta.
 MINIMO_ESCENA_S = 6.0
@@ -266,7 +275,8 @@ def narracion(idioma: str, motor: str, voz: str, destino: str) -> list[dict]:
         frases = frases_de(textos, idioma)
         cues, hablado = [], 0.0
         for texto in frases:
-            audio, dur, _escala = audio_suite._a_ritmo(texto, 0.0, motor, voz)
+            audio, dur, _escala = audio_suite._a_ritmo(texto, 0.0, motor, voz,
+                                                       idioma=idioma)
             wav = os.path.join(destino, f"cue_{n:02d}.wav")
             n += 1
             with open(wav, "wb") as f:
@@ -461,6 +471,8 @@ def construir(idioma: str = "es", motor: str | None = None,
         return {"salida": grabar(salida, idioma=idioma)["ruta"], "idioma": idioma}
 
     motor = motor or audio_suite.motor_disponible()
+    if motor == "chatterbox":
+        voz = voz or audio_suite.VOZ_CHATTERBOX
     voz = voz or audio_suite.VOZ_POR_IDIOMA[idioma]
     tmp = tempfile.mkdtemp(prefix=f"pelicula_{idioma}_")
 
@@ -491,7 +503,7 @@ def construir(idioma: str = "es", motor: str | None = None,
     voz_total = sum(e["voz_s"] for e in plan)
     inf.update({
         "idioma": idioma, "motor": motor, "voz": voz,
-        "licencia": audio_suite.VOCES[voz]["licencia"] if motor == "piper" else "-",
+        "licencia": audio_suite.VOCES[voz]["licencia"] if motor != "elevenlabs" else "-",
         "escenas": len(plan), "escala": round(escala, 4),
         "hueco_max_s": max(huecos), "hueco_medio_s": round(sum(huecos) / len(huecos), 2),
         "wpm_promedio": round(palabras / voz_total * 60, 1) if voz_total else 0.0,
@@ -504,7 +516,8 @@ def main(argv=None) -> int:
     from marketing.audio_suite import VOCES
     p = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     p.add_argument("--idioma", choices=(*IDIOMAS, "todos"), default="todos")
-    p.add_argument("--motor", choices=("elevenlabs", "piper"), default=None)
+    p.add_argument("--motor", choices=("elevenlabs", "piper", "chatterbox"),
+                   default=None)
     p.add_argument("--voz", choices=sorted(VOCES), default=None,
                    help="fuerza una voz (por defecto, la del idioma)")
     p.add_argument("--sin-voz", action="store_true",
