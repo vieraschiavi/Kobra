@@ -238,6 +238,9 @@ def test_descarta_la_toma_donde_el_modelo_se_traba_repitiendo():
     assert klocal._toma_creible(int(sr * 7.0), sr, larga) is True
     # Y no divide por cero si el motor devuelve un sample rate raro.
     assert klocal._toma_creible(0, 0, "hola") is True
+    # Y la toma CORTADA (el modelo fuerza el fin a mitad de frase) también se
+    # descarta: 1,5 s para una frase de 70 caracteres es media frase.
+    assert klocal._toma_creible(int(sr * 1.5), sr, larga) is False
 
 
 def test_motor_local_sin_dependencias_no_rompe(monkeypatch):

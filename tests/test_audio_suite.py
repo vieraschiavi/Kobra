@@ -32,7 +32,40 @@ def test_sin_clave_cae_a_piper(monkeypatch):
     fallar, se usa el sintetizador offline: poder armar el corte y revisar los
     tiempos sin clave ni gastar créditos es la diferencia entre iterar y no."""
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    from kobra import voz_clon_local
+    monkeypatch.setattr(voz_clon_local, "motor_disponible", lambda: "")
     assert A.motor_disponible() == "piper"
+
+
+def test_sin_clave_y_con_chatterbox_usa_la_voz_clonada(monkeypatch):
+    """Sin ElevenLabs pero con Chatterbox instalado, gana Chatterbox: es la
+    voz del Copiloto clonada, natural, local y gratis. Piper queda de
+    respaldo porque suena a máquina (ver marketing/pelicula_demo.py)."""
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    from kobra import voz_clon_local
+    monkeypatch.setattr(voz_clon_local, "motor_disponible", lambda: "chatterbox")
+    assert A.motor_disponible() == "chatterbox"
+
+
+def test_chatterbox_recibe_el_idioma_y_la_pronunciacion(monkeypatch):
+    """El sintetizador oye las siglas como se dicen ("de ese o", no "dozo"),
+    en el idioma de la escena. El subtítulo no se toca: eso lo cubre
+    test_pelicula_demo con el texto del guion."""
+    visto = {}
+    monkeypatch.setattr(A, "_wav_chatterbox",
+                        lambda t, idioma: visto.update(t=t, idioma=idioma) or b"")
+    A.sintetizar_cue("ProbPago mide el DSO\nde la cartera", "chatterbox",
+                     voz=A.VOZ_CHATTERBOX, idioma="pt")
+    assert visto == {"t": "Prob Pago mide el dê esse ó de la cartera",
+                     "idioma": "pt"}
+
+
+def test_la_pronunciacion_cambia_palabras_enteras():
+    """"MV Kobra AI" gana antes que "Kobra" suelto, y una sigla dentro de
+    otra palabra no se toca."""
+    assert A.para_la_voz("MV Kobra AI y Kobra", "es") == "eme ve Cobra ei ai y Cobra"
+    assert A.para_la_voz("QRS", "es") == "QRS"
+    assert A.para_la_voz("DSO", "fr") == "DSO"
 
 
 def test_con_clave_usa_la_voz_del_producto(monkeypatch):
@@ -228,3 +261,44 @@ def test_un_texto_vacio_no_divide_por_cero():
 def test_falta_el_screencast_y_lo_dice(tmp_path):
     with pytest.raises(FileNotFoundError, match="screencast_suite"):
         A.construir(entrada=str(tmp_path / "no_existe.webm"), motor="piper")
+
+
+def _wav(segmentos, sr=24000):
+    """WAV en memoria: lista de (segundos, hay_sonido)."""
+    import io as _io
+
+    import numpy as np
+    import soundfile as sf
+    partes = []
+    for seg, sonido in segmentos:
+        n = int(sr * seg)
+        t = np.arange(n) / sr
+        partes.append(0.3 * np.sin(2 * np.pi * 220 * t) if sonido else np.zeros(n))
+    buf = _io.BytesIO()
+    sf.write(buf, np.concatenate(partes).astype("float32"), sr, format="WAV")
+    return buf.getvalue()
+
+
+def _dur(crudo):
+    import io as _io
+
+    import soundfile as sf
+    return sf.info(_io.BytesIO(crudo)).duration
+
+
+def test_recortar_cola_saca_el_murmullo_final():
+    """Chatterbox a veces agrega una sílaba inventada después de la frase
+    ("Emily", medido en la película en inglés): frase, hueco, sonido corto."""
+    pytest.importorskip("soundfile")
+    crudo = _wav([(4.0, True), (0.6, False), (0.5, True)])
+    assert _dur(A.recortar_cola(crudo)) == pytest.approx(4.1, abs=0.05)
+
+
+def test_recortar_cola_no_toca_una_frase_normal():
+    pytest.importorskip("soundfile")
+    # Termina hablando, o con una pausa corta entre palabras: no se corta.
+    for segs in ([(4.0, True), (0.3, False)],
+                 [(3.0, True), (0.2, False), (1.5, True)],
+                 [(3.0, True), (0.6, False), (1.2, True)]):
+        crudo = _wav(segs)
+        assert A.recortar_cola(crudo) == crudo
