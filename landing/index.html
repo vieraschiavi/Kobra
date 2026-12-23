@@ -423,27 +423,6 @@ nav{background:rgba(8,19,36,.62);
   .hcta .btn::after{display:none}
   .js-cine .revelar{opacity:1;transform:none;transition:none}
   .hero .hgrid{translate:none}}
-/* --- 8. La cartera en 3D (WebGL) ----------------------------------------
-   Detrás de todo el contenido del hero vive un canvas que pinta
-   landing/cartera3d.js: cada punto es un deudor; los más probables de pagar,
-   en ámbar y cerca del agente; los pulsos son llamadas y el verde, un arreglo
-   cerrado. La máscara lo funde hacia el titular para que el texto siempre se
-   lea con el mismo contraste. Si no hay WebGL el script saca el canvas y la
-   leyenda queda oculta (no hay `.con-3d`): el hero vuelve a ser el de siempre. */
-.hero .cartera3d{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.5) 50%,#000 66%);
-          mask-image:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.5) 50%,#000 66%)}
-@media(max-width:920px){.hero .cartera3d{
-  -webkit-mask-image:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.6) 52%,#000 72%);
-          mask-image:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.6) 52%,#000 72%)}}
-/* Con la escena andando, el brillo de fondo baja un poco: la luz la pone ella. */
-.hero.con-3d::before{opacity:.55}
-.leyenda3d{display:none;position:absolute;z-index:2;right:22px;bottom:14px;margin:0;
-  font-size:11.5px;line-height:1.4;color:var(--faint);letter-spacing:.01em;max-width:46ch;text-align:right}
-.hero.con-3d .leyenda3d{display:block}
-.leyenda3d::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;
-  background:var(--amber);box-shadow:0 0 8px var(--amber);vertical-align:1px}
-@media(max-width:920px){.leyenda3d{position:static;text-align:left;padding:0 30px 22px;max-width:none}}
 /* Sin cursor no hay nada que seguir: en touch se ahorra la batería. */
 @media(hover:none),(pointer:coarse){
   .hero .spot{display:none}
@@ -488,8 +467,6 @@ nav{background:rgba(8,19,36,.62);
 <!-- Capa del spotlight: la pinta el CSS siguiendo al cursor. Decorativa
      pura, por eso queda fuera del flujo del contenido. -->
 <div class="spot" aria-hidden="true"></div>
-<!-- La cartera en 3D: decorativa, la pinta landing/cartera3d.js (WebGL). -->
-<canvas class="cartera3d" aria-hidden="true"></canvas>
 <!-- La cartera en 3D (landing/hero3d.js). El canvas es decorativo para el
      lector de pantalla; lo que significa lo dice la leyenda, que es texto. -->
 <canvas id="hero3d" aria-hidden="true"></canvas>
@@ -519,9 +496,7 @@ nav{background:rgba(8,19,36,.62);
     <div class="b ok" data-i="cb5">✓ Arreglo de pago registrado</div>
   </div>
   </div>
-</div>
-<p class="leyenda3d" data-i="ley3d">Ilustración: cada punto es un deudor · ámbar, más probable que pague · verde, arreglo cerrado</p>
-</div></div></header>
+</div></div></div></header>
 
 <!-- PELÍCULA: la demo completa, de la mora al recupero -->
 <section id="pelicula" class="panel"><div class="wrap" style="text-align:center">
@@ -866,7 +841,7 @@ var I18N={
     nav1:"Funcionalidades",nav2:"Perguntas",navp:"O filme",nav3:"Planos",navd:"Demo",navr:"Fundadores",navc:"Contato",navbuy:"Comprar",
     pfey:"O filme",pfh:"Da inadimplência à recuperação: a demo completa",
     pfl:"Um único vídeo, sem cortes, sobre a plataforma real: a situação de partida com a inadimplência na tela, a carteira pontuada com o ProbPago, o agente IA por voz e WhatsApp, o portal de pagamentos, o painel conversacional, governança, KPIs próprios, AutoML, logística e projetos — até o resultado. Dados 100% sintéticos. Há um filme por idioma: troque o idioma acima e o vídeo muda, com o programa e a voz em espanhol, português ou inglês.",
-    kick:"IA para cobranças · voz natural",ley3d:"Ilustração: cada ponto é um devedor · âmbar, mais provável que pague · verde, acordo fechado",
+    kick:"IA para cobranças · voz natural",
     h1:"Cobre mais <span class=\"am\">sem contratar mais gente</span>",
     lead:"A MV Kobra AI primeiro decide quem ligar —ordena sua carteira por probabilidade de pagamento × saldo— e depois liga, negocia por WhatsApp dentro do horário definido pela sua política de contato e registra cada promessa para voltar a cobrá-la se vencer. Os resultados vão para o seu ERP (PostgreSQL, MySQL, SQL Server ou via API).",
     hb1:"Pedir uma demo",hb2:"Planos a partir de USD 99",
@@ -947,7 +922,7 @@ var I18N={
     nav1:"Features",nav2:"Questions",navp:"The film",nav3:"Plans",navd:"Demo",navr:"Founders",navc:"Contact",navbuy:"Buy",
     pfey:"The film",pfh:"From arrears to recovery: the full demo",
     pfl:"A single uncut video against the real platform: the starting point with arrears on screen, the portfolio scored with ProbPago, the AI agent on voice and WhatsApp, the payment portal, the conversational board, governance, custom KPIs, AutoML, logistics and projects — all the way to the result. 100% synthetic data. There is one film per language: switch the language above and the video switches with it — the software and the voice in Spanish, Portuguese or English.",
-    kick:"AI for collections · natural voice",ley3d:"Illustration: each dot is a debtor · amber, more likely to pay · green, deal closed",
+    kick:"AI for collections · natural voice",
     h1:"Collect more <span class=\"am\">without hiring more agents</span>",
     lead:"MV Kobra AI first decides who to call —it ranks your portfolio by payment probability × balance— and then calls, negotiates over WhatsApp within the hours your contact policy allows, and logs every promise so it is worked again if it lapses. Results go to your ERP (PostgreSQL, MySQL, SQL Server or via API).",
     hb1:"Request a demo",hb2:"Plans from USD 99",
@@ -1406,7 +1381,6 @@ if(btnResena){btnResena.addEventListener('click',function(){
   }, {passive:true});
 })();
 </script>
-<script src="/landing/cartera3d.js" defer></script>
 <!-- Escena 3D del hero. Módulo: se carga diferido y no frena el primer
      pintado; si falla, el hero queda como antes. -->
 <script type="module" src="/landing/hero3d.js"></script>
