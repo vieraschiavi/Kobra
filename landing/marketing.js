@@ -9,8 +9,9 @@
 //
 //   1. Atribución propia, sin depender de terceros: la UTM con la que llega el
 //      visitante se guarda (30 días) y viaja con cada formulario al mail y al
-//      registro de pedidos (`api/solicitar-demo.js`). Funciona aunque no se
-//      configure ninguna analítica.
+//      registro de pedidos (`api/solicitar-demo.js`). Sin UTM, el origen sale
+//      del referrer (google/organic, linkedin/social, sitio/referral). Funciona
+//      aunque no se configure ninguna analítica.
 //   2. Analítica opcional (GA4, Clarity, LinkedIn Insight, Vercel): se carga
 //      SOLO si el dueño puso el ID. Vacío = no se pide nada a nadie.
 //   3. WhatsApp y agenda: el botón aparece solo con un número real cargado.
@@ -18,11 +19,87 @@
 (function () {
   "use strict";
 
-  var C = window.KOBRA_MKT || {};
   var DIAS_UTM = 30;
   var CLAVES_UTM = ["source", "medium", "campaign", "content", "term"];
 
   function texto(v) { return typeof v === "string" ? v.trim() : ""; }
+
+  // ── Origen de la visita (puro: se prueba en api/marketing-atribucion.test.js)
+  // Sin UTM, el que llegaba desde Google o desde un post de LinkedIn quedaba
+  // como "directo", y el canal orgánico no aparecía en ningún pedido de demo.
+  // El referrer dice de dónde vino. [host, source, medium]; el primero que
+  // coincide gana (por eso Gmail va antes que Google).
+  var CONOCIDOS = [
+    [/^mail\.google\.com$|^com\.google\.android\.gm$/, "gmail", "email"],
+    [/^outlook\.(live|office|office365)\.com$/, "outlook", "email"],
+    [/(^|\.)google\.(com|[a-z]{2})(\.[a-z]{2})?$|^com\.google\.android\.googlequicksearchbox$/, "google", "organic"],
+    [/(^|\.)bing\.com$/, "bing", "organic"],
+    [/(^|\.)duckduckgo\.com$/, "duckduckgo", "organic"],
+    [/(^|\.)yahoo\.(com|[a-z]{2})(\.[a-z]{2})?$/, "yahoo", "organic"],
+    [/(^|\.)ecosia\.org$/, "ecosia", "organic"],
+    [/^search\.brave\.com$/, "brave", "organic"],
+    [/(^|\.)linkedin\.com$|^lnkd\.in$|^com\.linkedin\.android$/, "linkedin", "social"],
+    [/(^|\.)facebook\.com$|^fb\.me$|^com\.facebook\.katana$/, "facebook", "social"],
+    [/(^|\.)instagram\.com$|^com\.instagram\.android$/, "instagram", "social"],
+    [/^t\.co$|(^|\.)(x|twitter)\.com$/, "x", "social"],
+    [/(^|\.)youtube\.com$|^youtu\.be$/, "youtube", "social"],
+    [/(^|\.)whatsapp\.com$|^com\.whatsapp$/, "whatsapp", "social"]
+  ];
+
+  /** Host del referrer, sin www. Solo http(s) y apps de Android. */
+  function hostDe(referrer) {
+    var m = /^(?:https?|android-app):\/\/(?:[^\/?#@]*@)?([^\/?#:]+)/i.exec(texto(referrer));
+    return m ? m[1].toLowerCase().replace(/^www\./, "") : "";
+  }
+
+  function esPropio(host, hostPropio) {
+    var propio = texto(hostPropio).toLowerCase().replace(/^www\./, "");
+    return host === propio || /(^|\.)mvkobranzaia\.com$/.test(host);
+  }
+
+  /** {source, medium} de un referrer externo; {} si es propio, vacío o raro. */
+  function origenDelReferrer(referrer, hostPropio) {
+    var host = hostDe(referrer);
+    if (!host || esPropio(host, hostPropio)) return {};
+    for (var i = 0; i < CONOCIDOS.length; i++) {
+      if (CONOCIDOS[i][0].test(host)) return { source: CONOCIDOS[i][1], medium: CONOCIDOS[i][2] };
+    }
+    // El mismo alfabeto y largo que acepta api/solicitar-demo.js.
+    var source = host.replace(/[^A-Za-z0-9._\-+]/g, "").slice(0, 80);
+    return source ? { source: source, medium: "referral" } : {};
+  }
+
+  function vigente(g, ahora) {
+    return !!(g && g.utm && typeof g.utm === "object" && typeof g.ts === "number" &&
+              g.ts <= ahora && ahora - g.ts < DIAS_UTM * 864e5);
+  }
+
+  /**
+   * Qué origen se le asigna a esta visita y qué guardar.
+   *   1. La UTM de la URL, siempre.
+   *   2. Una campaña con UTM guardada (30 días): el que entra por un post y
+   *      pide la demo dos días después desde el buscador sigue contando para
+   *      el post.
+   *   3. El referrer externo. Se guarda marcado `auto`, y un referrer más
+   *      nuevo lo reemplaza; una UTM también.
+   *   4. Lo deducido antes (30 días): el que vuelve tecleando la dirección.
+   */
+  function resolverUtm(o) {
+    var deUrl = o.deUrl || {};
+    if (Object.keys(deUrl).length) return { utm: deUrl, guardar: { utm: deUrl, ts: o.ahora } };
+    var g = vigente(o.guardado, o.ahora) ? o.guardado : null;
+    if (g && !g.auto) return { utm: g.utm, guardar: null };
+    var ref = origenDelReferrer(o.referrer, o.hostPropio);
+    if (ref.source) return { utm: ref, guardar: { utm: ref, ts: o.ahora, auto: true } };
+    return { utm: g ? g.utm : {}, guardar: null };
+  }
+
+  if (typeof window === "undefined") {
+    module.exports = { origenDelReferrer: origenDelReferrer, resolverUtm: resolverUtm, DIAS_UTM: DIAS_UTM };
+    return;
+  }
+
+  var C = window.KOBRA_MKT || {};
   function si(re, v) { v = texto(v); return re.test(v) ? v : ""; }
   function https(v) { v = texto(v); return /^https:\/\/[^\s"'<>]+$/.test(v) ? v : ""; }
   function entero(v, d) { var n = parseInt(v, 10); return isFinite(n) && n >= 0 ? n : d; }
@@ -59,18 +136,13 @@
     return out;
   }
 
-  // Última campaña que trajo al visitante (last-touch, 30 días): el que entra
-  // por un post y pide la demo dos días después desde el buscador sigue
-  // contando para el post.
-  var utm = utmDeLaUrl();
-  if (Object.keys(utm).length) {
-    guardar("kobra_utm", JSON.stringify({ utm: utm, ts: Date.now() }));
-  } else {
-    try {
-      var g = JSON.parse(leer("kobra_utm") || "null");
-      if (g && g.utm && Date.now() - g.ts < DIAS_UTM * 864e5) utm = g.utm;
-    } catch (e) { utm = {}; }
-  }
+  // Ver resolverUtm arriba: UTM de la URL > campaña guardada > referrer.
+  var guardado = null;
+  try { guardado = JSON.parse(leer("kobra_utm") || "null"); } catch (e) { guardado = null; }
+  var origen = resolverUtm({ deUrl: utmDeLaUrl(), referrer: document.referrer,
+                             hostPropio: location.hostname, guardado: guardado, ahora: Date.now() });
+  if (origen.guardar) guardar("kobra_utm", JSON.stringify(origen.guardar));
+  var utm = origen.utm;
   window.kobraUtm = function () { return utm; };
 
   // ── Eventos ───────────────────────────────────────────────────────────────

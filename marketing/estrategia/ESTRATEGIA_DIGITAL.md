@@ -37,7 +37,7 @@ Ya corregido en la web (esta rama) y en los posts y mails v2. **Regla nueva:** a
 
 **3. La web dejó de perder leads y empezó a medir** (✅ hecho en esta rama, ver §1.1). Auditor de marketing de MV Cliente IA sobre mvkobranzaia.com: **45/100 hoy → 57/100 con esta rama** (SEO 80→100, técnica 60→100). Los 43 puntos que faltan son medición, píxel, redes y WhatsApp: dependen de datos que solo tenés vos y se cargan en un solo archivo (`landing/marketing-config.js`).
 
-**4. Atribución sin depender de GA4.** Cada formulario (pedir demo, Fundadores, consulta) manda la UTM con la que llegó el visitante (se guarda 30 días): llega en el mail ("Origen: linkedin/dm/fundadores-2027q1 · pieza li-post-03") y queda en el registro de pedidos. El tablero semanal de §9 puede contar demos por canal desde el día 1.
+**4. Atribución sin depender de GA4.** Cada formulario (pedir demo, Fundadores, consulta) manda la UTM con la que llegó el visitante (se guarda 30 días): llega en el mail ("Origen: linkedin/dm/fundadores-2027q1 · pieza li-post-03") y queda en el registro de pedidos. Sin UTM, el origen sale del sitio del que vino la visita (`google/organic`, `linkedin/social`, `gmail/email`, `{dominio}/referral`); "directo" queda solo para el que tecleó la dirección. El tablero semanal de §9 puede contar demos por canal desde el día 1.
 
 **5. El tiempo no alcanza para el volumen de email asumido.** Armar a mano un prospecto verificado (empresa, decisor, mail corporativo) lleva del orden de 5-10 minutos (estimación). 150 prospectos por semana son 12-25 h, más que las 7-8 h de toda la rutina. Opciones: (a) subir a 10-12 h por semana durante enero, (b) bajar el email frío a ~50 nuevos por semana y priorizar LinkedIn, o (c) las dos. Recalibrar el funnel en la semana 4 con este dato real. Las **búsquedas por segmento ya armadas** (`busquedas_prospectos.md`) recortan la parte de buscar, no la de verificar.
 
@@ -367,6 +367,8 @@ Detalle pieza por pieza en `calendario_90dias.csv`.
 
 **Convención de UTM** (obligatoria en todo link):
 `utm_source` = linkedin | email | whatsapp | google | partner-{nombre} · `utm_medium` = organic | dm | outbound | nurture | newsletter | cpc · `utm_campaign` = fundadores-2027q1 · `utm_content` = id de la pieza (p. ej. `li-post-03`).
+
+**Leads sin UTM:** la web deduce el origen del sitio del que vino la visita. `google/organic` (o bing, duckduckgo…) es búsqueda orgánica: es el número que tiene que crecer con §D (SEO). `linkedin/social`, `gmail/email` u `outlook/email` son links **sin UTM**: si aparecen seguido, hay un link en el perfil, en un comentario o en una firma que hay que etiquetar. `{dominio}/referral` es otro sitio que te enlaza (directorio, partner, nota de prensa). Una campaña con UTM sigue mandando 30 días aunque el visitante vuelva desde el buscador.
 
 **Stack:** GA4 + Search Console + LinkedIn Insight + **origen UTM en cada lead** (llega en el mail y queda en el registro de pedidos) + **CRM** (HubSpot gratis o una copia local de `marketing/estrategia/tracker_prospectos.plantilla.csv`, que no se commitea: tiene PII) + **tablero semanal** en Looker Studio o Power BI sobre el CRM y GA4.
 
