@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<!-- © 2026 Martín Viera. Todos los derechos reservados. -->
+<!--
+  MV Kobra AI · Presentación para gerencia, de punta a punta.
+
+  Fuente de los archivos que se bajan desde la web:
+    landing/descargas/MVKobraAI_Presentacion_Gerencia.pdf
+    landing/descargas/MVKobraAI_Presentacion_Gerencia.pptx
+  Se regeneran con `python3 -m presentation.gerencia.build_deck`.
+
+  Reglas de contenido (CLAUDE.md): precios y funciones tal como están en
+  landing/index.html; ningún resultado presentado como medido (somos nuevos y
+  no hay casos públicos); los ejemplos numéricos son cuentas o datos
+  sintéticos y lo dicen. Las capturas salen de la película de la web, que
+  corre sobre datos sintéticos.
+
+  Cada <section class="slide"> es una diapositiva de 1920×1080. El texto de
+  <aside class="notas"> va a las notas del orador del PowerPoint.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MV Kobra AI · Presentación para gerencia</title>
+<style>
+@page{size:1920px 1080px;margin:0}
+:root{
+  --navy:#081527;--navy2:#0c2137;--panel:#0f2642;--line:#1d3149;--line2:#2a4160;
+  --amber:#f2b441;--amber2:#e39a2e;--green:#00c896;--blue:#2f74c0;--sky:#6ea8f2;
+  --ink:#eaf1fb;--muted:#9db0c8;--faint:#7a8da7;--red:#ff6b6b;
+  --disp:"Inter Display","Inter",system-ui,sans-serif;--sans:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#050d19}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;page-break-after:always;
+  break-after:page;padding:96px 120px 110px;
+  background:
+    radial-gradient(900px 520px at 88% -8%,rgba(242,180,65,.10),transparent 62%),
+    radial-gradient(820px 600px at -6% 12%,rgba(47,116,192,.20),transparent 62%),
+    radial-gradient(700px 500px at 60% 120%,rgba(0,200,150,.08),transparent 60%),
+    linear-gradient(160deg,#0d2440,#081324 70%)}
+/* Grano fino: textura sin peso (SVG en data URI). */
+.slide::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+/* Al imprimir (PDF) el grano se rasterizaba en cada página: 27 MB. Las
+   imágenes del PowerPoint sí lo llevan, porque son capturas de pantalla. */
+@media print{.slide::after{display:none}}
+.banda{margin-top:44px;border-left:6px solid var(--amber);padding:26px 36px;border-radius:0 20px 20px 0;
+  background:linear-gradient(90deg,rgba(242,180,65,.12),rgba(242,180,65,0));font-size:32px;color:var(--muted)}
+.banda b{color:#fff}
+.compactas .card{padding:30px 40px 32px}.compactas .card p{font-size:24px;margin-top:10px}
+.notas{display:none}
+.kick{display:inline-flex;align-items:center;gap:12px;font:700 20px/1 var(--sans);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--amber)}
+.kick::before{content:"";width:34px;height:3px;border-radius:2px;background:var(--amber)}
+h1,h2{font-family:var(--disp);font-weight:800;letter-spacing:-.02em;color:#fff}
+h2{font-size:68px;line-height:1.04;margin-top:22px;max-width:1500px}
+h2 .am,h1 .am{color:var(--amber)}
+.lead{font-size:30px;line-height:1.45;color:var(--muted);margin-top:26px;max-width:1280px}
+.pie{position:absolute;left:120px;right:120px;bottom:44px;display:flex;justify-content:space-between;
+  font-size:18px;color:var(--faint);letter-spacing:.02em}
+.pie b{color:var(--muted);font-weight:700}
+.marca{display:flex;align-items:center;gap:12px}
+.marca i{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--amber),var(--amber2));
+  display:inline-block;box-shadow:0 0 18px rgba(242,180,65,.35)}
+.tnum{font-variant-numeric:tabular-nums}
+.nota-chica{font-size:19px;color:var(--faint)}
+
+/* Tarjetas */
+.cards{display:grid;gap:30px;margin-top:70px}
+.c3{grid-template-columns:repeat(3,1fr)}.c2{grid-template-columns:repeat(2,1fr)}.c4{grid-template-columns:repeat(4,1fr)}
+.card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+  border:1px solid var(--line2);border-radius:26px;padding:46px 44px 50px;
+  box-shadow:0 30px 60px -30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.card h3{font:800 36px/1.18 var(--disp);color:#fff;letter-spacing:-.01em}
+.card p{font-size:26px;line-height:1.5;color:var(--muted);margin-top:14px}
+.card .ico{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;margin-bottom:24px;
+  font:800 26px/1 var(--disp);color:var(--navy);background:var(--amber)}
+.card.az .ico{background:var(--sky)}.card.ve .ico{background:var(--green)}.card.ro .ico{background:var(--red)}
+
+/* Captura del producto en un marco con perspectiva */
+.escena{perspective:2200px}
+.pantalla{border-radius:20px;overflow:hidden;border:1px solid #2e4a6e;background:#0b1626;
+  box-shadow:0 60px 120px -40px rgba(0,0,0,.85),0 0 0 10px rgba(255,255,255,.03),0 0 90px rgba(47,116,192,.18);
+  transform:rotateY(-9deg) rotateX(3deg);transform-origin:left center}
+.pantalla img{display:block;width:100%}
+.pantalla.der{transform:rotateY(9deg) rotateX(3deg);transform-origin:right center}
+.globo{position:absolute;background:var(--amber);color:var(--navy);font:800 22px/1.25 var(--sans);
+  padding:14px 20px;border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);max-width:360px}
+.globo::before{content:"";position:absolute;width:16px;height:16px;background:var(--amber);transform:rotate(45deg)}
+.globo.izq::before{left:-7px;top:22px}.globo.arr::before{top:-7px;left:30px}
+
+.lista{list-style:none;margin-top:34px}
+.lista li{position:relative;padding-left:46px;font-size:31px;line-height:1.4;color:var(--ink);margin-top:26px}
+.lista li::before{content:"";position:absolute;left:0;top:15px;width:18px;height:18px;border-radius:6px;background:var(--amber)}
+.lista li span{color:var(--muted)}
+.dos{display:grid;grid-template-columns:1fr 1.15fr;gap:80px;align-items:center;margin-top:40px;min-height:760px}
+
+/* Portada */
+.portada{padding:0}
+.portada canvas{position:absolute;inset:0;width:100%;height:100%}
+.portada .velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,19,36,.96) 0%,rgba(8,19,36,.82) 34%,rgba(8,19,36,0) 62%)}
+.portada .txt{position:absolute;left:120px;top:150px;width:920px}
+.portada h1{font-size:108px;line-height:.98;margin-top:34px}
+.portada .lead{font-size:32px;max-width:860px}
+.portada .sello{margin-top:54px;display:flex;gap:16px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:rgba(8,21,39,.6);border-radius:999px;padding:12px 22px;
+  font-size:21px;color:var(--muted)}
+.chip b{color:#fff}
+.leyenda{position:absolute;right:120px;bottom:120px;font-size:20px;color:var(--muted);
+  background:rgba(8,21,39,.7);border:1px solid var(--line2);border-radius:999px;padding:12px 22px}
+.pt{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--sky);margin:0 8px 0 4px;vertical-align:middle}
+.pt.am{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+
+/* Comparación de orden */
+.orden{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:50px}
+.tabla{border:1px solid var(--line2);border-radius:24px;overflow:hidden;background:rgba(255,255,255,.025)}
+.tabla .tt{padding:24px 30px;font:800 26px/1 var(--disp);display:flex;justify-content:space-between;align-items:center}
+.tabla.mala .tt{color:var(--muted);background:rgba(255,255,255,.03)}
+.tabla.buena{border-color:rgba(242,180,65,.55);box-shadow:0 0 60px -20px rgba(242,180,65,.35)}
+.tabla.buena .tt{color:var(--navy);background:var(--amber)}
+.fila{display:grid;grid-template-columns:44px 1fr 120px 150px 90px 150px;gap:10px;align-items:center;
+  padding:16px 30px;border-top:1px solid var(--line);font-size:21px;color:var(--ink)}
+.fila.cab{font-size:16px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;padding:12px 30px}
+.fila .n{font:800 22px var(--disp);color:var(--faint)}
+.fila .e{font-weight:800;text-align:right}
+.fila .r{text-align:right;color:var(--muted)}
+.tabla.buena .fila .e{color:var(--amber)}
+.formula{margin-top:44px;display:flex;align-items:center;gap:22px;font:800 40px/1 var(--disp)}
+.formula .op{color:var(--faint);font-weight:500}
+.formula .t{background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:18px;padding:18px 26px}
+.formula .t.am{color:var(--navy);background:var(--amber);border-color:var(--amber)}
+
+/* Recorrido de punta a punta */
+.ruta{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:26px;margin-top:96px}
+.ruta::before{content:"";position:absolute;left:60px;right:60px;top:58px;height:4px;border-radius:2px;
+  background:linear-gradient(90deg,var(--sky),var(--green),var(--amber))}
+.paso{position:relative;text-align:left}
+.paso .bola{position:relative;width:118px;height:118px;border-radius:50%;display:grid;place-items:center;
+  font:800 46px/1 var(--disp);color:var(--navy);background:radial-gradient(circle at 35% 30%,#fff3,transparent 45%),var(--amber);
+  box-shadow:0 0 0 10px #0b1e35,0 20px 50px -10px rgba(242,180,65,.45)}
+.paso:nth-child(1) .bola,.paso:nth-child(2) .bola{background:radial-gradient(circle at 35% 30%,#fff4,transparent 45%),var(--sky);box-shadow:0 0 0 10px #0b1e35,0 20px 50px -10px rgba(110,168,242,.45)}
+.paso:nth-child(3) .bola,.paso:nth-child(4) .bola{background:radial-gradient(circle at 35% 30%,#fff4,transparent 45%),var(--green);box-shadow:0 0 0 10px #0b1e35,0 20px 50px -10px rgba(0,200,150,.45)}
+.paso h3{font:800 33px/1.15 var(--disp);color:#fff;margin-top:40px}
+.paso p{font-size:24px;line-height:1.45;color:var(--muted);margin-top:12px}
+.paso .q{display:inline-block;margin-top:20px;font-size:19px;font-weight:700;color:var(--amber);
+  border:1px solid rgba(242,180,65,.4);border-radius:999px;padding:6px 14px}
+
+/* Números grandes */
+.grande{font:800 190px/1 var(--disp);letter-spacing:-.03em;color:var(--amber)}
+.cuenta{display:grid;grid-template-columns:1.05fr 1fr;gap:80px;margin-top:56px;align-items:start}
+.renglon{display:flex;justify-content:space-between;align-items:baseline;padding:30px 0;border-bottom:1px solid var(--line);font-size:31px}
+.renglon b{font:800 34px var(--disp);color:#fff}
+.renglon.tot b{color:var(--amber);font-size:44px}
+
+/* Planes */
+.planes{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:52px}
+.plan{border:1px solid var(--line2);border-radius:26px;padding:40px 34px;min-height:560px;background:rgba(255,255,255,.03);display:flex;flex-direction:column}
+.plan.rec{border-color:var(--amber);background:linear-gradient(180deg,rgba(242,180,65,.12),rgba(242,180,65,.02));
+  box-shadow:0 0 80px -20px rgba(242,180,65,.4);transform:translateY(-14px)}
+.plan .tag{align-self:flex-start;font:800 15px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;
+  color:var(--navy);background:var(--amber);border-radius:999px;padding:8px 14px;margin-bottom:16px}
+.plan h3{font:800 34px/1.1 var(--disp);color:#fff}
+.plan .para{font-size:19px;color:var(--faint);margin-top:8px;min-height:50px}
+.plan .precio{font:800 54px/1 var(--disp);color:#fff;margin-top:22px;letter-spacing:-.02em}
+.plan .precio small{font:600 22px var(--sans);color:var(--muted);letter-spacing:0}
+.plan .sub{font-size:20px;color:var(--muted);margin-top:10px;line-height:1.4}
+.plan ul{list-style:none;margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.plan li{font-size:21px;color:var(--ink);line-height:1.4;margin-top:10px;padding-left:26px;position:relative}
+.plan li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+
+/* Cronograma */
+.crono{position:relative;margin-top:90px;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+.crono .seg{border-radius:24px;padding:44px 38px;min-height:430px;background:rgba(255,255,255,.035);border:1px solid var(--line2);position:relative}
+.crono .seg .cuando{font:800 21px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.crono .seg h3{font:800 38px/1.15 var(--disp);color:#fff;margin-top:16px}
+.crono .seg ul{list-style:none;margin-top:16px}
+.crono .seg li{font-size:25px;line-height:1.45;color:var(--muted);margin-top:14px;padding-left:22px;position:relative}
+.crono .seg li::before{content:"·";position:absolute;left:4px;color:var(--amber);font-weight:900}
+.crono .barra{grid-column:1/-1;height:12px;border-radius:6px;margin-bottom:6px;
+  background:linear-gradient(90deg,var(--sky) 0 12%,var(--green) 12% 30%,var(--amber) 30% 88%,#fff 88%)}
+
+/* Cierre */
+.cierre{display:grid;grid-template-columns:1.1fr .9fr;gap:90px;align-items:center;height:874px}
+.pasos3 .p{display:flex;gap:30px;align-items:flex-start;padding:36px 0;border-bottom:1px solid var(--line)}
+.pasos3 .p .n{flex:none;width:72px;height:72px;border-radius:18px;background:var(--amber);color:var(--navy);
+  display:grid;place-items:center;font:800 30px var(--disp)}
+.pasos3 .p h3{font:800 38px/1.15 var(--disp);color:#fff}
+.pasos3 .p p{font-size:26px;color:var(--muted);margin-top:8px;line-height:1.45}
+.cta{border-radius:32px;padding:64px 60px;background:linear-gradient(160deg,rgba(242,180,65,.18),rgba(242,180,65,.04));
+  border:1px solid rgba(242,180,65,.55);box-shadow:0 0 120px -30px rgba(242,180,65,.45)}
+.cta .url{font:800 56px/1.12 var(--disp);color:#fff;margin-top:20px;letter-spacing:-.01em}
+.cta .url span{color:var(--amber)}
+.cta p{font-size:27px;color:var(--muted);margin-top:18px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<!-- 1 · PORTADA -->
+<section class="slide portada">
+  <canvas id="galaxia" data-manual="1" aria-hidden="true"></canvas>
+  <div class="velo"></div>
+  <div class="txt">
+    <span class="kick">Propuesta para la gerencia</span>
+    <h1>Cobrá más <span class="am">sin sumar gestores</span></h1>
+    <p class="lead">MV Kobra AI decide a quién llamar, llama, negocia por WhatsApp y registra cada promesa: de la mora al pago imputado en tu ERP.</p>
+    <div class="sello">
+      <span class="chip"><b>Voz</b> · WhatsApp · copiloto</span>
+      <span class="chip">Corre en tu máquina</span>
+      <span class="chip">Tu IA, tu clave, tu modelo</span>
+    </div>
+  </div>
+  <div class="leyenda"><span class="pt"></span>cada punto, un deudor <span class="pt am"></span>los que más dejan hoy, en el orden en que se llaman</div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>mvkobranzaia.com</span></div>
+  <aside class="notas">Abrir con la frase del título. La imagen no es decorado: cada punto es un deudor de una cartera de muestra; los dorados son los que más plata esperada dejan hoy, ordenados en la fila en que se los llamaría. Eso es lo primero que hace Kobra: decidir a quién llamar. Aclarar desde el arranque que todo lo que se muestra corre sobre datos sintéticos.</aside>
+</section>
+
+<!-- 2 · EL PROBLEMA -->
+<section class="slide">
+  <span class="kick">El problema</span>
+  <h2>La cobranza de hoy se trabaja <span class="am">a ciegas</span></h2>
+  <p class="lead">No es falta de esfuerzo: es que el equipo no sabe dónde poner la próxima hora.</p>
+  <div class="cards c3">
+    <div class="card ro"><div class="ico">1</div><h3>Se llama por antigüedad</h3><p>El deudor de 200 días va primero aunque casi no tenga chance de pagar, y el que pagaría hoy espera su turno.</p></div>
+    <div class="card ro"><div class="ico">2</div><h3>Las promesas vencen solas</h3><p>Un "le pago el viernes" queda en una planilla. Si no paga, nadie vuelve a tiempo y la promesa se pierde.</p></div>
+    <div class="card ro"><div class="ico">3</div><h3>Crecer cuesta un gestor más</h3><p>Más cartera es más llamadas, y más llamadas son más sueldos. El costo de cobrar crece al mismo ritmo que la mora.</p></div>
+  </div>
+  <div class="banda">El resultado: <b>horas de gestión que no se convierten en plata.</b></div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>2</span></div>
+  <aside class="notas">Preguntar al auditorio cómo deciden hoy a quién llamar primero. Casi siempre la respuesta es por antigüedad o por monto. El punto: ninguna de las dos mide si esa persona va a pagar. Y lo que no se registra (la promesa) se pierde.</aside>
+</section>
+
+<!-- 3 · LA IDEA -->
+<section class="slide">
+  <span class="kick">La idea</span>
+  <h2>Primero, <span class="am">a quién llamar</span></h2>
+  <div class="formula">
+    <span class="t">Probabilidad de pago</span><span class="op">×</span><span class="t">Saldo</span><span class="op">−</span><span class="t">Descuento</span><span class="op">=</span><span class="t am">Plata esperada hoy</span>
+  </div>
+  <div class="orden">
+    <div class="tabla mala">
+      <div class="tt">Hoy: por antigüedad <span class="nota-chica">el orden de siempre</span></div>
+      <div class="fila cab"><span>#</span><span>Deudor</span><span>Mora</span><span>Saldo</span><span>Paga</span><span style="text-align:right">Esperado</span></div>
+      <div class="fila"><span class="n">1</span><span>Deudor A</span><span class="r tnum">210 d</span><span class="r tnum">$U 48.000</span><span class="r tnum">6 %</span><span class="e tnum">$U 2.880</span></div>
+      <div class="fila"><span class="n">2</span><span>Deudor B</span><span class="r tnum">160 d</span><span class="r tnum">$U 31.000</span><span class="r tnum">9 %</span><span class="e tnum">$U 2.790</span></div>
+      <div class="fila"><span class="n">3</span><span>Deudor C</span><span class="r tnum">95 d</span><span class="r tnum">$U 12.000</span><span class="r tnum">22 %</span><span class="e tnum">$U 2.640</span></div>
+      <div class="fila"><span class="n">4</span><span>Deudor D</span><span class="r tnum">40 d</span><span class="r tnum">$U 26.000</span><span class="r tnum">68 %</span><span class="e tnum">$U 17.680</span></div>
+      <div class="fila"><span class="n">5</span><span>Deudor E</span><span class="r tnum">25 d</span><span class="r tnum">$U 19.000</span><span class="r tnum">74 %</span><span class="e tnum">$U 14.060</span></div>
+    </div>
+    <div class="tabla buena">
+      <div class="tt">Con Kobra: por plata esperada <span style="font-size:18px">primero lo que se cobra</span></div>
+      <div class="fila cab"><span>#</span><span>Deudor</span><span>Mora</span><span>Saldo</span><span>Paga</span><span style="text-align:right">Esperado</span></div>
+      <div class="fila"><span class="n">1</span><span>Deudor D</span><span class="r tnum">40 d</span><span class="r tnum">$U 26.000</span><span class="r tnum">68 %</span><span class="e tnum">$U 17.680</span></div>
+      <div class="fila"><span class="n">2</span><span>Deudor E</span><span class="r tnum">25 d</span><span class="r tnum">$U 19.000</span><span class="r tnum">74 %</span><span class="e tnum">$U 14.060</span></div>
+      <div class="fila"><span class="n">3</span><span>Deudor A</span><span class="r tnum">210 d</span><span class="r tnum">$U 48.000</span><span class="r tnum">6 %</span><span class="e tnum">$U 2.880</span></div>
+      <div class="fila"><span class="n">4</span><span>Deudor B</span><span class="r tnum">160 d</span><span class="r tnum">$U 31.000</span><span class="r tnum">9 %</span><span class="e tnum">$U 2.790</span></div>
+      <div class="fila"><span class="n">5</span><span>Deudor C</span><span class="r tnum">95 d</span><span class="r tnum">$U 12.000</span><span class="r tnum">22 %</span><span class="e tnum">$U 2.640</span></div>
+    </div>
+  </div>
+  <p class="nota-chica" style="margin-top:22px">Ejemplo ilustrativo con deudores sintéticos, sin descuento. Antes que nada, Kobra vuelve sobre las promesas vencidas sin pago.</p>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>3</span></div>
+  <aside class="notas">Es la diapositiva más importante. Con las mismas cinco personas y la misma hora de trabajo, el orden cambia todo: los dos primeros de la derecha dejan más de cinco veces la plata esperada de los dos primeros de la izquierda ($U 31.740 contra $U 5.670). La probabilidad sale del modelo ProbPago, que da sus razones por deudor. El ejemplo es ilustrativo, con datos sintéticos.</aside>
+</section>
+
+<!-- 4 · DE PUNTA A PUNTA -->
+<section class="slide">
+  <span class="kick">De punta a punta</span>
+  <h2>De la mora al pago imputado, <span class="am">sin planillas en el medio</span></h2>
+  <div class="ruta">
+    <div class="paso"><div class="bola">1</div><h3>Cargás la cartera</h3><p>Excel, CSV o una consulta SQL a tu base.</p><span class="q">5 minutos</span></div>
+    <div class="paso"><div class="bola">2</div><h3>Kobra la scorea</h3><p>Probabilidad de pago de cada deudor, con sus razones.</p><span class="q">ProbPago</span></div>
+    <div class="paso"><div class="bola">3</div><h3>Arma la agenda</h3><p>A quién contactar hoy, cuándo y por qué canal.</p><span class="q">Valor esperado</span></div>
+    <div class="paso"><div class="bola">4</div><h3>El gestor IA negocia</h3><p>Llama con voz natural y negocia por WhatsApp, dentro de tu política.</p><span class="q">Voz · WhatsApp</span></div>
+    <div class="paso"><div class="bola">5</div><h3>El deudor paga</h3><p>Con link, QR o desde el portal de pagos; total o parcial.</p><span class="q">MercadoPago · transferencia</span></div>
+    <div class="paso"><div class="bola">6</div><h3>Queda en tu ERP</h3><p>El pago se imputa solo y la gerencia lo ve en el tablero.</p><span class="q">API · SQL</span></div>
+  </div>
+  <div class="banda" style="margin-top:48px">Si el deudor promete y no paga, <b>la promesa vencida vuelve primera a la agenda del día siguiente.</b></div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>4</span></div>
+  <aside class="notas">Recorrer los seis pasos en voz alta. Lo que la gerencia tiene que llevarse: no hay un paso manual entre que entra la cartera y que el pago aparece en el ERP. Si el deudor promete y no paga, la promesa vencida vuelve primera a la agenda del día siguiente.</aside>
+</section>
+
+<!-- 5 · PRODUCTO: CARTERA PRIORIZADA -->
+<section class="slide">
+  <span class="kick">El producto, funcionando</span>
+  <div class="dos" style="grid-template-columns:.8fr 1.2fr;margin-top:10px">
+    <div>
+      <h2 style="font-size:60px">Cada mañana, la cartera <span class="am">ordenada por lo que se puede cobrar</span></h2>
+      <ul class="lista">
+        <li>Estrategia, descuento justo y guion <span>para cada deudor</span></li>
+        <li>La agenda del día se arma sola <span>con canal y horario</span></li>
+        <li>Exporta a Excel o CSV <span>con un clic</span></li>
+      </ul>
+    </div>
+    <div class="escena" style="position:relative">
+      <div class="pantalla der"><img src="cuadros/cartera.jpg" alt="Cartera priorizada en MV Kobra AI"></div>
+      <div class="globo arr" style="left:-40px;bottom:-30px">Ordenada por valor esperado, no por antigüedad</div>
+    </div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>5</span></div>
+  <aside class="notas">Captura real del programa (datos sintéticos de demostración). La columna de propensión y la estrategia sugerida salen del modelo; el gestor ve por qué cada deudor está en ese lugar. Si quieren verlo andando, la película completa está en la web.</aside>
+</section>
+
+<!-- 6 · CANALES -->
+<section class="slide">
+  <span class="kick">Los canales</span>
+  <h2>Hace lo que tu mejor gestor, <span class="am">a escala</span></h2>
+  <div class="dos" style="grid-template-columns:1fr 1fr;gap:60px;margin-top:46px">
+    <div class="cards compactas" style="margin-top:0;grid-template-columns:1fr;gap:20px">
+      <div class="card"><h3>Gestor IA por voz</h3><p>Llama con voz natural, por Twilio. Hasta 50 conversaciones a la vez por servidor. La cuenta de telefonía es tuya: no revendemos minutos.</p></div>
+      <div class="card ve"><h3>Negociador por WhatsApp</h3><p>El mismo agente negocia por chat, registra el acuerdo y manda el link de pago.</p></div>
+      <div class="card az"><h3>Copiloto para tus gestores</h3><p>Escucha la llamada, detecta el ánimo del cliente y sugiere qué decir. Centrales con SIPREC; puente para Avaya incluido.</p></div>
+    </div>
+    <div class="escena" style="position:relative">
+      <div class="pantalla der"><img src="cuadros/portal.jpg" alt="Portal de pagos para el deudor"></div>
+      <div class="globo arr" style="left:30px;bottom:-34px">Portal de pagos: entra con QR o link y paga total o parcial</div>
+    </div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>6</span></div>
+  <aside class="notas">Tres canales con un mismo cerebro. El agente de voz y el de WhatsApp aplican la misma política. El copiloto no reemplaza a los gestores: los acompaña en vivo. El portal le permite al deudor pagar solo, y cada pago queda imputado en el ERP por webhook o API.</aside>
+</section>
+
+<!-- 7 · CONTROL -->
+<section class="slide">
+  <span class="kick">Control y riesgo</span>
+  <div class="dos" style="grid-template-columns:1fr 1fr;margin-top:10px">
+    <div>
+      <h2 style="font-size:62px">Vos ponés las reglas. <span class="am">El agente no se sale.</span></h2>
+      <ul class="lista">
+        <li>Descuento máximo y cuotas <span>— nunca ofrece más</span></li>
+        <li>Franja horaria, feriados y topes de frecuencia <span>de tu política de contacto</span></li>
+        <li>Lista de No Contactar <span>respetada siempre</span></li>
+        <li>Si el deudor pide una persona <span>cierra con cortesía y deriva</span></li>
+        <li>Calidad revisa cada gestión <span>con su puntaje</span></li>
+      </ul>
+    </div>
+    <div class="escena"><div class="pantalla der"><img src="cuadros/calidad.jpg" alt="Calidad de gestión en MV Kobra AI"></div></div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>7</span></div>
+  <aside class="notas">Es la objeción número uno: "¿y si la IA trata mal a mis clientes?". La respuesta es que el agente opera dentro de límites que fija la empresa, y que cada gestión queda auditada y puntuada. Lo que no se puede ofrecer, no lo ofrece.</aside>
+</section>
+
+<!-- 8 · TABLERO -->
+<section class="slide">
+  <span class="kick">Para la gerencia</span>
+  <div class="dos" style="grid-template-columns:1.15fr .85fr;margin-top:10px">
+    <div class="escena"><div class="pantalla"><img src="cuadros/cxc.jpg" alt="Cuentas por cobrar en MV Kobra AI"></div></div>
+    <div>
+      <h2 style="font-size:60px">Números que <span class="am">sirven para cerrar el mes</span></h2>
+      <ul class="lista">
+        <li>Antigüedad de saldos, DSO y efectividad <span>calculados, no estimados</span></li>
+        <li>Conciliación de pagos <span>y alerta de duplicados</span></li>
+        <li>Proyección de cobranza <span>con su error medido en un tramo que no usó para elegir</span></li>
+        <li>Frescura de cada tabla <span>para no decidir sobre una foto vieja</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>8</span></div>
+  <aside class="notas">Para el gerente financiero: los indicadores de cuentas por cobrar son cálculos, así que los mismos datos dan siempre el mismo número. La proyección elige el modelo en un tramo de la historia y lo mide en otro que nunca usó para elegir: el error que muestra es honesto.</aside>
+</section>
+
+<!-- 9 · TI Y DATOS -->
+<section class="slide">
+  <span class="kick">Para TI y seguridad</span>
+  <h2>Tus datos, tus cuentas, <span class="am">tu infraestructura</span></h2>
+  <div class="cards c3">
+    <div class="card az"><div class="ico">⌂</div><h3>Corre en tu máquina</h3><p>Análisis, scoring, priorización y registro corren local, incluso sin internet. Voz, WhatsApp e IA sí necesitan conexión.</p></div>
+    <div class="card"><div class="ico">◆</div><h3>Tu IA, a elección</h3><p>Claude, ChatGPT, Gemini o Grok, con el modelo que quieras y tu propia clave. El consumo lo pagás directo, sin recargo nuestro.</p></div>
+    <div class="card ve"><div class="ico">⇄</div><h3>Se integra con tu ERP</h3><p>PostgreSQL, MySQL, SQL Server o SQLite; API REST, CSV o Excel. Los pagos del portal se imputan por webhook.</p></div>
+  </div>
+  <div class="cards c2" style="margin-top:28px">
+    <div class="card" style="padding:30px 38px"><h3>Se instala donde te dejen</h3><p>Nube, instalador de Windows o carpeta portable que corre sin ser administrador. Un diagnóstico previo dice qué pedirle a TI.</p></div>
+    <div class="card" style="padding:30px 38px"><h3>Enterprise</h3><p>Usuarios ilimitados, SSO, auditoría con cadena de hashes, SLA y onboarding dedicado.</p></div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>9</span></div>
+  <aside class="notas">Si en la sala hay alguien de TI, esta es su diapositiva. Puntos clave: la cartera no tiene que salir de la empresa para priorizarla; las cuentas de telefonía e IA están a nombre del cliente; y se puede instalar como carpeta portable en la VM o la laptop corporativa.</aside>
+</section>
+
+<!-- 10 · CÓMO SE MIDE -->
+<section class="slide">
+  <span class="kick">Cómo se mide</span>
+  <h2>Un piloto que se mide <span class="am">contra tu propia cartera</span></h2>
+  <p class="lead">Somos nuevos y todavía no tenemos casos públicos. Por eso no te pedimos que nos creas: te proponemos medirlo.</p>
+  <div class="cards c4">
+    <div class="card az"><div class="ico">1</div><h3>Grupo de control</h3><p>Separamos al azar una parte de tu cartera que no se carga en Kobra.</p></div>
+    <div class="card"><div class="ico">2</div><h3>KPIs firmados antes</h3><p>Contacto, promesas, cumplimiento y recupero. Se acuerdan antes de ver un número.</p></div>
+    <div class="card ve"><div class="ico">3</div><h3>30 días</h3><p>Kobra trabaja su parte; tu equipo, la otra. Mismo período, mismas condiciones.</p></div>
+    <div class="card"><div class="ico">4</div><h3>Garantía</h3><p>Si Kobra no le gana al grupo de control, no pagás el segundo mes.</p></div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>10</span></div>
+  <aside class="notas">Decirlo tal cual: no hay casos publicados todavía. Esa honestidad es parte de la propuesta. El grupo de control al azar es lo que separa el efecto de Kobra de la estacionalidad o de una buena semana. Los KPIs se firman antes para que nadie elija la métrica que le conviene después.</aside>
+</section>
+
+<!-- 11 · LA CUENTA -->
+<section class="slide">
+  <span class="kick">La cuenta</span>
+  <h2>¿Cuánto tiene que recuperar <span class="am">para pagarse solo?</span></h2>
+  <div class="cuenta">
+    <div>
+      <div class="renglon"><span>Plan Pro, por mes</span><b class="tnum">US$ 349</b></div>
+      <div class="renglon"><span>En pesos, al tipo de cambio de la web</span><b class="tnum">≈ $U 13.960</b></div>
+      <div class="renglon"><span>Cartera de ejemplo</span><b class="tnum">$U 10.000.000</b></div>
+      <div class="renglon tot"><span>Recupero extra para cubrirlo</span><b class="tnum">0,14 %</b></div>
+      <p class="nota-chica" style="margin-top:22px">Es una cuenta, no una promesa: cuánto más hay que cobrar por mes para que el plan se pague. Aparte van los minutos de Twilio y el consumo de IA, que pagás directo a cada proveedor.</p>
+    </div>
+    <div class="card" style="margin-top:0">
+      <div class="grande tnum">0,14 %</div>
+      <h3 style="margin-top:18px">de una cartera de $U 10 millones</h3>
+      <p>Con tu cartera, la cuenta es la misma: precio del plan dividido por el saldo que gestionás. Hacela con tus números en la demo.</p>
+    </div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>11</span></div>
+  <aside class="notas">No presentamos un ROI inventado. Presentamos el umbral: cuánto recupero adicional hace falta para que el plan se pague. 13.960 dividido 10 millones es 0,14 %. Invitar a hacer la cuenta con su cartera real en la demo. Ser explícito con los costos que van aparte: minutos de Twilio y consumo de IA, a nombre del cliente.</aside>
+</section>
+
+<!-- 12 · PLANES -->
+<section class="slide">
+  <span class="kick">Planes</span>
+  <h2>Elegí cómo empezar</h2>
+  <div class="planes">
+    <div class="plan"><h3>Básico</h3><div class="para">Para empezar chico</div>
+      <div class="precio tnum">US$99<small> /mes</small></div><div class="sub">300 gestiones incluidas · sin permanencia</div>
+      <ul><li>Voz · WhatsApp · copiloto</li><li>Integración con ERP</li><li>Ingeniería de datos</li></ul></div>
+    <div class="plan"><h3>Starter</h3><div class="para">Licencia por un año, para equipos técnicos</div>
+      <div class="precio tnum">US$690<small> licencia</small></div><div class="sub">+ US$49/mes de soporte (el 1.º mes va con la compra)</div>
+      <ul><li>App de PC completa</li><li>Tus propias claves</li><li>Gobernanza de datos + KPIs propios</li></ul></div>
+    <div class="plan rec"><span class="tag">Recomendado</span><h3>Pro</h3><div class="para">Todo el producto, con soporte prioritario</div>
+      <div class="precio tnum">US$349<small> /mes</small></div><div class="sub">1.000 gestiones por mes · sin cargos extra por gestión</div>
+      <ul><li>Tu IA a elección, tu modelo</li><li>Voz neural lista para llamar</li><li>Gobernanza de datos</li></ul></div>
+    <div class="plan"><h3>Enterprise</h3><div class="para">Bancos y grandes estudios</div>
+      <div class="precio tnum">desde US$1.500<small> /mes</small></div><div class="sub">A medida</div>
+      <ul><li>Usuarios ilimitados · SSO</li><li>Auditoría con cadena de hashes</li><li>Suite completa · SLA</li></ul></div>
+  </div>
+  <p class="nota-chica" style="margin-top:34px">Precio de referencia en dólares; se cobra en pesos uruguayos al tipo de cambio del día. Minutos de Twilio y consumo de IA, directo a cada proveedor. Módulos aparte: Logística US$79/mes · Proyectos US$69/mes.</p>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>12</span></div>
+  <aside class="notas">Para la mayoría de las empresas con equipo de cobranza, el Pro es el plan. El Básico sirve para probar con una cartera chica. Enterprise es para quien necesita SSO, auditoría y SLA. Precios vigentes en mvkobranzaia.com al momento de esta presentación.</aside>
+</section>
+
+<!-- 13 · IMPLEMENTACIÓN -->
+<section class="slide">
+  <span class="kick">Implementación</span>
+  <h2>De la firma a la decisión, <span class="am">en 30 días</span></h2>
+  <div class="crono">
+    <div class="barra"></div>
+    <div class="seg"><div class="cuando">Día 0</div><h3>Acuerdo</h3><ul><li>KPIs firmados</li><li>Grupo de control al azar</li><li>Política de contacto y descuentos</li></ul></div>
+    <div class="seg"><div class="cuando">Semana 1</div><h3>Puesta en marcha</h3><ul><li>Instalación (nube, Windows o portable)</li><li>Carga de cartera e integración con el ERP</li><li>Cuentas de Twilio y de IA a tu nombre</li></ul></div>
+    <div class="seg"><div class="cuando">Semanas 2 a 4</div><h3>Operación</h3><ul><li>El agente llama y negocia</li><li>Tu equipo, con el copiloto</li><li>Revisión semanal de calidad</li></ul></div>
+    <div class="seg"><div class="cuando">Día 30</div><h3>Decisión</h3><ul><li>Comparación contra el control</li><li>Los KPIs firmados, no otros</li><li>Seguís o no, con números</li></ul></div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>13</span></div>
+  <aside class="notas">Lo que se necesita del cliente: la cartera en Excel, CSV o SQL, una cuenta de Twilio a su nombre (y WhatsApp Business si quieren ese canal) y alguien que fije la política de contacto y descuentos. El resto lo hacemos nosotros en la primera semana.</aside>
+</section>
+
+<!-- 14 · CIERRE -->
+<section class="slide">
+  <div class="cierre">
+    <div>
+      <span class="kick">Próximos pasos</span>
+      <h2 style="font-size:72px">Veámoslo <span class="am">sobre tu cartera</span></h2>
+      <div class="pasos3" style="margin-top:40px">
+        <div class="p"><div class="n">1</div><div><h3>Demo de 20 minutos</h3><p>En vivo, uno a uno, con tus números y tus preguntas.</p></div></div>
+        <div class="p"><div class="n">2</div><div><h3>Piloto de 30 días</h3><p>Programa Fundadores: el Pro al precio del Básico, con puesta en marcha e integración incluidas. Son 5 cupos.</p></div></div>
+        <div class="p" style="border-bottom:0"><div class="n">3</div><div><h3>Decisión con números</h3><p>Contra el grupo de control y los KPIs que firmamos antes de empezar.</p></div></div>
+      </div>
+    </div>
+    <div class="cta">
+      <span class="kick">Pedí la demo</span>
+      <div class="url">mvkobranzaia.com<span>/pedir-demo</span></div>
+      <p>La película completa del producto, sin cortes y con datos sintéticos, está en la web.</p>
+      <p style="margin-top:30px;font-size:20px;color:var(--faint)">Todas las capturas y ejemplos de esta presentación usan datos sintéticos.</p>
+    </div>
+  </div>
+  <div class="pie"><span class="marca"><i></i><b>MV Kobra AI</b></span><span>14</span></div>
+  <aside class="notas">Cerrar con un pedido concreto: agendar la demo de 20 minutos. Si hay interés en el piloto, mencionar que los cupos del Programa Fundadores son cinco y que a cambio pedimos, con permiso, un caso de estudio con los números.</aside>
+</section>
+
+<script type="module">
+// La portada usa la misma escena 3D de la web, en el cuadro donde la fila de
+// llamado ya está armada.
+import { montar } from "/landing/hero3d.js";
+const c = document.getElementById("galaxia");
+try {
+  montar(c, { quieto: true, t: 5.6, n: 3600, ruta: 12, escala: 2.1 });
+  document.body.dataset.listo = "1";
+} catch (err) {
+  document.body.dataset.listo = "sin-3d";
+  console.warn("deck: portada sin 3D", err);
+}
+</script>
+</body>
+</html>
