@@ -211,6 +211,10 @@ nav .wrap{display:flex;align-items:center;gap:16px;height:60px}
 .cform textarea{min-height:118px;resize:vertical;font-weight:400}.cform input{font-weight:400}
 .cform .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .cform .hint{color:var(--muted-d);font-size:13px}
+/* Campo trampa del buzón: fuera de pantalla para las personas, a la vista de
+   los bots que completan todo. No es display:none porque algunos bots lo
+   detectan y lo saltean. */
+.hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .hint{color:var(--muted-d);font-size:13px}
 .resenas-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
@@ -752,6 +756,7 @@ nav{background:rgba(8,19,36,.62);
     </div>
     <label><span data-i="cfa">Asunto</span><input name="asunto"></label>
     <label><span data-i="cfp">Consulta / pregunta</span><textarea name="pregunta"></textarea></label>
+    <label class="hp" aria-hidden="true">Web<input name="web" tabindex="-1" autocomplete="off"></label>
     <div class="actions">
       <button type="submit" class="btn btn-d" data-i="cfb" id="cfbtn">Enviar consulta</button>
       <span class="hint" data-i="cfh">Solo usamos tus datos para responderte.</span>
@@ -1139,7 +1144,7 @@ if(cform){cform.addEventListener('submit',function(e){
   var d=new FormData(cform);
   var datos={tipo:'consulta',nombre:(d.get('nombre')||'').trim(),email:(d.get('email')||'').trim(),
     telefono:(d.get('tel')||'').trim(),asunto:(d.get('asunto')||'').trim(),mensaje:(d.get('pregunta')||'').trim(),
-    pagina:location.pathname,utm:(window.kobraUtm?window.kobraUtm():{})};
+    pagina:location.pathname,utm:(window.kobraUtm?window.kobraUtm():{}),web:(d.get('web')||'')};
   if(!datos.nombre||!datos.email||!datos.mensaje){avisar(m.falta,'err');return;}
   if(datos.email.indexOf('@')<0){avisar(m.mail,'err');return;}
   btn.disabled=true;avisar(m.envio,'');

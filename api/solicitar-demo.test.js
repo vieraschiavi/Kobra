@@ -125,6 +125,49 @@ test("un mail sin arroba se rechaza", async () => {
   assert.equal(r.body.error, "email_invalido");
 });
 
+test("si el campo trampa viene lleno, contesta 200 pero no guarda ni manda nada", async () => {
+  process.env.RESEND_API_KEY = "re_prueba";
+  const h = cargar({ almacen: true });
+  const reg = red();
+  try {
+    const r = res();
+    await h(req({ ...COMPLETO, web: "https://spam.example" }), r);
+    assert.equal(r.statusCode, 200, "el bot no tiene que enterarse de que lo frenaron");
+    assert.equal(reg.guardado, null, "un bot quedó registrado como pedido");
+    assert.deepEqual(reg.mails, [], "un bot disparó un mail");
+  } finally {
+    reg.restaurar();
+    delete process.env.RESEND_API_KEY;
+  }
+});
+
+test("con el campo trampa vacío el pedido sigue su camino", async () => {
+  process.env.RESEND_API_KEY = "re_prueba";
+  const h = cargar({ almacen: true });
+  const reg = red();
+  try {
+    const r = res();
+    await h(req({ ...COMPLETO, web: "" }), r);
+    assert.equal(r.statusCode, 200);
+    assert.ok(reg.guardado, "el pedido de una persona no se guardó");
+    assert.equal(reg.mails.length, 1, "el pedido de una persona no llegó por mail");
+  } finally {
+    reg.restaurar();
+    delete process.env.RESEND_API_KEY;
+  }
+});
+
+test("los tres buzones y /pedir-demo mandan el campo trampa", () => {
+  for (const rel of ["landing/index.html", "landing/en/index.html",
+                     "landing/pt/index.html", "landing/pedir-demo.html"]) {
+    const html = fs.readFileSync(path.join(RAIZ, rel), "utf8");
+    assert.ok(html.includes('name="web"') && html.includes('tabindex="-1"'),
+      `${rel} perdió el campo trampa`);
+    assert.ok(/web:\s*(\(d\.get\('web'\)|form\.web\.value)/.test(html),
+      `${rel} no manda el campo trampa al servidor`);
+  }
+});
+
 test("acepta direcciones legítimas que una regex estricta rechazaría", () => {
   const { pareceMail } = cargar();
   for (const bueno of ["ana+demo@sub.empresa.com.uy", "a@b.io",
