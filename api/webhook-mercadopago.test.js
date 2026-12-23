@@ -421,6 +421,54 @@ test("un refund NO emite una licencia nueva", async () => {
     "un pago devuelto no puede entregar producto");
 });
 
+// ---------------------------------------------------------------------------
+// La URL es pública: cualquiera puede repetir el aviso de un pago que existe.
+// ---------------------------------------------------------------------------
+async function avisar(id, pago) {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.LICENSE_SECRET = CLAVE_LICENCIA_PRUEBA;
+  process.env.RESEND_API_KEY = "re_prueba";
+  let mails = 0;
+  globalThis.__fetchOriginal = globalThis.__fetchOriginal || globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("resend")) { mails += 1; return { ok: true }; }
+    return { ok: true, json: async () => ({
+      status: "approved", payer: { email: "comprador@ejemplo.com" }, ...pago }) };
+  };
+  const wh = require("./webhook-mercadopago");
+  const r = res();
+  await wh(req({ type: "payment", "data.id": id }), r);
+  return { r, mails };
+}
+
+test("repetir el aviso del mismo pago no manda mails sin límite", async () => {
+  let total = 0;
+  for (let i = 0; i < 12; i++) {
+    const { r, mails } = await avisar("9400", { metadata: { plan: "basico" } });
+    assert.equal(r.statusCode, 200);
+    total += mails;
+  }
+  const { mails: porAviso } = await avisar("9401", { metadata: { plan: "basico" } });
+  assert.ok(porAviso >= 1, "el primer aviso de un pago tiene que mandar la licencia");
+  assert.ok(total <= porAviso * 3, `salieron ${total} mails por un solo pago`);
+});
+
+test("el aviso repetido de un pago viejo no regala un período nuevo", async () => {
+  const { r, mails } = await avisar("9402", {
+    metadata: { plan: "basico" }, date_approved: "2020-01-01T10:00:00.000-04:00" });
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.motivo, "licencia_vencida");
+  assert.equal(mails, 0);
+});
+
+test("un pago de otro producto de la misma cuenta se ignora", async () => {
+  const { r, mails } = await avisar("9403", {
+    metadata: { plan: "pro", producto: "otro_producto" } });
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.ignorado, true);
+  assert.equal(mails, 0);
+});
+
 // --- Soporte mensual: se cobra, no se licencia ------------------------------
 
 test("pago aprobado de soporte: NO emite licencia, avisa al dueño y manda comprobante", async () => {
@@ -445,6 +493,24 @@ test("pago aprobado de soporte: NO emite licencia, avisa al dueño y manda compr
   assert.ok(mails.some((m) => String(m.to).includes("cliente@empresa.com")));
   assert.ok(mails.every((m) => !/eyJ/.test(m.text)), "no tiene que viajar ninguna licencia");
   assert.ok(mails.every((m) => m.text.includes("30 días")));
+});
+
+test("repetir el aviso de un pago de soporte no manda mails sin límite", async () => {
+  process.env.MP_ACCESS_TOKEN = "TEST-token";
+  process.env.RESEND_API_KEY = "re_prueba";
+  let mails = 0;
+  mockFetch(async (url) => {
+    if (String(url).includes("resend")) { mails += 1; return { ok: true }; }
+    return { ok: true, json: async () => ({
+      status: "approved", metadata: { plan: "soporte_starter" }, payer: { email: "c@e.com" } }) };
+  });
+  const wh = require("./webhook-mercadopago");
+  for (let i = 0; i < 12; i++) {
+    const r = res();
+    await wh(req({ type: "payment", "data.id": "884" }), r);
+    assert.equal(r.statusCode, 200);
+  }
+  assert.equal(mails, 6, "tres avisos con dos mails cada uno, y nada más");
 });
 
 test("pago de soporte sin mail configurado: queda en el log, no se pierde", async () => {

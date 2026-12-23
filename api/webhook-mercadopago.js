@@ -76,6 +76,7 @@ async function avisarServicio(email, plan, paymentId, aprobado) {
                   "cubierto hasta:", hasta);
     return { comprador: false, dueno: false, hasta: hasta };
   }
+  if (!permitirMail(paymentId)) return { comprador: false, dueno: false, hasta: hasta };
   const asunto = "MV Kobra AI · " + s.title.replace(/^MV Kobra AI · /, "") + " — pago recibido";
   const cuerpo =
     "Recibimos tu pago de " + s.title + ".\n\n" +
@@ -199,6 +200,7 @@ module.exports = async (req, res) => {
       if (!clave || !permitirMail(paymentId)) {
         // Sin mail, o el mismo aviso repetido más de la cuenta: queda el log.
       } else if (esServicio(plan)) {
+      if (clave && esServicio(plan) && permitirMail(paymentId)) {
         // Un pago de soporte nunca emitió licencia: no hay nada que revisar
         // del lado del programa, solo que ese mes de soporte quedó sin pagar.
         await enviarUno(clave, AVISOS_AL_DUENO,
@@ -207,6 +209,7 @@ module.exports = async (req, res) => {
           `Nº de operación: ${paymentId}\nMonto: ${monto}\nComprador: ${email}\n\n` +
           "Ese pago no emitió licencia. El cliente queda sin ese mes de soporte pago.");
       } else {
+      } else if (clave && !esServicio(plan) && permitirMail(paymentId)) {
         await enviarUno(clave, AVISOS_AL_DUENO,
           `MV Kobra AI · ${data.status} — revisar licencia del pago ${paymentId}`,
           `MercadoPago informó "${data.status}" sobre un pago que ya recibió licencia.\n\n` +

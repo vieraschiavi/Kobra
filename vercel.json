@@ -55,14 +55,6 @@
     {
       "source": "/pt/",
       "destination": "/landing/pt/index.html"
-    },
-    {
-      "source": "/robots.txt",
-      "destination": "/landing/robots.txt"
-    },
-    {
-      "source": "/sitemap.xml",
-      "destination": "/landing/sitemap.xml"
     }
   ],
   "headers": [

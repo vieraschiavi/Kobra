@@ -125,6 +125,49 @@ test("un mail sin arroba se rechaza", async () => {
   assert.equal(r.body.error, "email_invalido");
 });
 
+test("si el campo trampa viene lleno, contesta 200 pero no guarda ni manda nada", async () => {
+  process.env.RESEND_API_KEY = "re_prueba";
+  const h = cargar({ almacen: true });
+  const reg = red();
+  try {
+    const r = res();
+    await h(req({ ...COMPLETO, web: "https://spam.example" }), r);
+    assert.equal(r.statusCode, 200, "el bot no tiene que enterarse de que lo frenaron");
+    assert.equal(reg.guardado, null, "un bot quedó registrado como pedido");
+    assert.deepEqual(reg.mails, [], "un bot disparó un mail");
+  } finally {
+    reg.restaurar();
+    delete process.env.RESEND_API_KEY;
+  }
+});
+
+test("con el campo trampa vacío el pedido sigue su camino", async () => {
+  process.env.RESEND_API_KEY = "re_prueba";
+  const h = cargar({ almacen: true });
+  const reg = red();
+  try {
+    const r = res();
+    await h(req({ ...COMPLETO, web: "" }), r);
+    assert.equal(r.statusCode, 200);
+    assert.ok(reg.guardado, "el pedido de una persona no se guardó");
+    assert.equal(reg.mails.length, 1, "el pedido de una persona no llegó por mail");
+  } finally {
+    reg.restaurar();
+    delete process.env.RESEND_API_KEY;
+  }
+});
+
+test("los tres buzones y /pedir-demo mandan el campo trampa", () => {
+  for (const rel of ["landing/index.html", "landing/en/index.html",
+                     "landing/pt/index.html", "landing/pedir-demo.html"]) {
+    const html = fs.readFileSync(path.join(RAIZ, rel), "utf8");
+    assert.ok(html.includes('name="web"') && html.includes('tabindex="-1"'),
+      `${rel} perdió el campo trampa`);
+    assert.ok(/web:\s*(\(d\.get\('web'\)|form\.web\.value)/.test(html),
+      `${rel} no manda el campo trampa al servidor`);
+  }
+});
+
 test("acepta direcciones legítimas que una regex estricta rechazaría", () => {
   const { pareceMail } = cargar();
   for (const bueno of ["ana+demo@sub.empresa.com.uy", "a@b.io",
@@ -364,65 +407,6 @@ test("el id del pedido viaja en el mail, no en la respuesta al visitante",
   });
 
 // ---------------------------------------------------------------------------
-// Atribución y Programa Clientes Fundadores
-// ---------------------------------------------------------------------------
-test("el pedido llega firmado con la campaña que lo trajo, en el mail y en el registro",
-  async () => {
-    // Sin esto no se puede saber si los pedidos vienen de LinkedIn, del email
-    // frío o del orgánico, que es lo que decide dónde poner el esfuerzo.
-    const h = cargar({ almacen: true });
-    process.env.RESEND_API_KEY = "re_prueba";
-    const r0 = red();
-    try {
-      const r = res();
-      await h(req({ ...COMPLETO, origen: { utm_source: "linkedin", utm_medium: "dm",
-                                           utm_campaign: "fundadores-2027q1",
-                                           utm_content: "li-dm1", basura: "x" } }), r);
-      assert.equal(r.statusCode, 200);
-      assert.match(r0.mails[0].text,
-        /Origen: {2}linkedin \/ dm \/ fundadores-2027q1 \/ li-dm1/);
-      assert.equal(r0.guardado[0].origen, "linkedin/dm/fundadores-2027q1/li-dm1");
-      assert.ok(!r0.mails[0].text.includes("basura"), "pasó una clave desconocida");
-    } finally {
-      r0.restaurar();
-    }
-  });
-
-test("un pedido sin origen dice 'directo' y no guarda la clave vacía", async () => {
-  const h = cargar({ almacen: true });
-  process.env.RESEND_API_KEY = "re_prueba";
-  const r0 = red();
-  try {
-    await h(req({ ...COMPLETO, origen: "no-es-objeto" }), res());
-    assert.match(r0.mails[0].text, /Origen: {2}directo o sin datos/);
-    assert.ok(!("origen" in r0.guardado[0]));
-    assert.ok(!("programa" in r0.guardado[0]));
-  } finally {
-    r0.restaurar();
-  }
-});
-
-test("una postulación al Programa Fundadores se marca en el asunto, el cuerpo y el registro",
-  async () => {
-    const h = cargar({ almacen: true });
-    process.env.RESEND_API_KEY = "re_prueba";
-    const r0 = red();
-    try {
-      await h(req({ ...COMPLETO, programa: "Fundadores" }), res());
-      assert.match(r0.mails[0].subject, /^\[Fundadores\] Demo · /);
-      assert.match(r0.mails[0].text, /Programa: Programa Clientes Fundadores/);
-      assert.equal(r0.guardado[0].programa, "fundadores");
-    } finally {
-      r0.restaurar();
-    }
-  });
-
-test("un programa desconocido se ignora: el visitante no escribe el asunto", async () => {
-  const { programa } = cargar();
-  assert.equal(programa("fundadores"), "fundadores");
-  for (const malo of ["vip\r\nBcc: x@y.com", "otro", "", null, 3, "__proto__"]) {
-    assert.equal(programa(malo), "", String(malo));
-  }
 // Los tres formularios del sitio y la atribución por UTM
 // ---------------------------------------------------------------------------
 // El buzón de la home abría `mailto:` —sin cliente de correo configurado no

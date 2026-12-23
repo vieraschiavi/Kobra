@@ -436,6 +436,37 @@ def test_el_mismo_pago_avisado_dos_veces_emite_una_sola_licencia(entorno, monkey
     assert segunda.get("repetido") is True, "el reintento volvió a emitir"
 
 
+@pytest.mark.parametrize("disfraz", ["0999", "999?x=1", "999/../999", "999 9", "-999", "٩٩٩"])
+def test_webhook_rechaza_un_numero_de_pago_disfrazado(entorno, monkeypatch, disfraz):
+    """El id va en la URL de MercadoPago y es la clave que evita emitir dos
+    veces: escrito de otra forma, el mismo pago daba otra licencia."""
+    app_mod, _licencias, _uso, _descargas = entorno
+    monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-token")
+    consultas = []
+    monkeypatch.setattr(
+        app_mod.requests, "get",
+        lambda url, **k: consultas.append(url) or _RespuestaFalsaMP(True, {
+            "status": "approved", "metadata": {"plan": "pro", "email": "compra@mail.com"}}))
+    r = TestClient(app_mod.app).post(
+        "/webhooks/mercadopago", json={"type": "payment", "data": {"id": disfraz}})
+    assert r.status_code == 400
+    assert consultas == [], "se consultó a MercadoPago con un id sin validar"
+
+
+def test_webhook_ignora_el_pago_de_otro_producto(entorno, monkeypatch):
+    """Por la misma cuenta se cobran otros productos con un plan «pro»."""
+    app_mod, _licencias, _uso, _descargas = entorno
+    monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-token")
+    monkeypatch.setattr(
+        app_mod.requests, "get",
+        lambda *a, **k: _RespuestaFalsaMP(True, {
+            "status": "approved",
+            "metadata": {"plan": "pro", "producto": "otro", "email": "compra@mail.com"}}))
+    r = TestClient(app_mod.app).post(
+        "/webhooks/mercadopago", json={"type": "payment", "data": {"id": "4321"}})
+    assert r.json() == {"ok": True, "ignorado": True}
+
+
 def test_webhook_pago_de_soporte_no_emite_licencia(entorno, monkeypatch):
     """El soporte mensual de Starter (US$49) se cobra pero no se licencia: el
     cliente ya tiene su licencia de 365 días. Antes caía en "plan no
@@ -502,3 +533,10 @@ def test_webhook_ignora_el_pago_de_otro_producto(entorno, monkeypatch):
     r = TestClient(app_mod.app).post(
         "/webhooks/mercadopago", json={"type": "payment", "data": {"id": "4321"}})
     assert r.json() == {"ok": True, "ignorado": True}
+            "status": "approved", "metadata": {"plan": "soporte_starter"}}))
+    client = TestClient(app_mod.app)
+    aviso = {"type": "payment", "data": {"id": "5050"}}
+    primero = client.post("/webhooks/mercadopago", json=aviso).json()
+    segundo = client.post("/webhooks/mercadopago", json=aviso).json()
+    assert "repetido" not in primero
+    assert segundo["repetido"] is True and segundo["licencia"] is False

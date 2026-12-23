@@ -70,13 +70,6 @@ _META_LANDING_FIJO = {
             '<meta property="og:description" content="Prioriza quem ligar pelo valor esperado de recuperação, negocia por voz e WhatsApp e registra cada promessa. Demo com dados sintéticos.">',
         '<meta name="twitter:title" content="MV Kobra AI · Cobranzas Inteligentes">':
             '<meta name="twitter:title" content="MV Kobra AI · Cobranças Inteligentes">',
-        '<meta name="twitter:description" content="Predicción de pago, agente negociador por voz y WhatsApp, y control de calidad de cada gestión. Demo con datos sintéticos.">':
-            '<meta name="twitter:description" content="Previsão de pagamento, agente negociador por voz e WhatsApp, e controle de qualidade de cada atendimento. Demo com dados sintéticos.">',
-        # Datos estructurados (JSON-LD): idioma y descripción del producto.
-        '"inLanguage": "es",':
-            '"inLanguage": "pt",',
-        '"description": "Plataforma de cobranzas con IA: predice qué deudores van a pagar, prioriza la cartera por valor esperado de recupero y negocia por voz y WhatsApp.",':
-            '"description": "Plataforma de cobranças com IA: prevê quais devedores vão pagar, prioriza a carteira por valor esperado de recuperação e negocia por voz e WhatsApp.",',
         '<meta name="twitter:description" content="Prioriza a quién llamar por valor esperado de recupero, negocia por voz y WhatsApp y registra cada promesa. Demo con datos sintéticos.">':
             '<meta name="twitter:description" content="Prioriza quem ligar pelo valor esperado de recuperação, negocia por voz e WhatsApp e registra cada promessa. Demo com dados sintéticos.">',
     },
@@ -97,15 +90,6 @@ _META_LANDING_FIJO = {
             '<meta property="og:description" content="Prioritises who to call by expected recovery value, negotiates by voice and WhatsApp and logs every promise. Demo with synthetic data.">',
         '<meta name="twitter:title" content="MV Kobra AI · Cobranzas Inteligentes">':
             '<meta name="twitter:title" content="MV Kobra AI · Smart Collections">',
-        '<meta name="twitter:description" content="Predicción de pago, agente negociador por voz y WhatsApp, y control de calidad de cada gestión. Demo con datos sintéticos.">':
-            '<meta name="twitter:description" content="Payment prediction, AI voice and WhatsApp negotiation agent, and quality control on every interaction. Demo with synthetic data.">',
-        # Datos estructurados (JSON-LD): idioma, descripción y nombre del plan.
-        '"inLanguage": "es",':
-            '"inLanguage": "en",',
-        '"description": "Plataforma de cobranzas con IA: predice qué deudores van a pagar, prioriza la cartera por valor esperado de recupero y negocia por voz y WhatsApp.",':
-            '"description": "AI-powered collections platform: predicts which debtors will pay, prioritises the portfolio by expected recovery value, and negotiates by voice and WhatsApp.",',
-        '"name": "Básico",':
-            '"name": "Basic",',
         '<meta name="twitter:description" content="Prioriza a quién llamar por valor esperado de recupero, negocia por voz y WhatsApp y registra cada promesa. Demo con datos sintéticos.">':
             '<meta name="twitter:description" content="Prioritises who to call by expected recovery value, negotiates by voice and WhatsApp and logs every promise. Demo with synthetic data.">',
     },

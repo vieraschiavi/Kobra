@@ -139,6 +139,7 @@ def test_pedir_demo_manda_tipo_y_campana_de_origen():
     html = _leer("landing", "pedir-demo.html")
     assert "tipo: TIPO" in html and "utm: window.kobraUtm" in html
     assert 'get("tipo") === "fundadores"' in html
+    assert 'get("programa") === "fundadores"' in html, "se cortan los enlaces ya enviados"
 
 
 def test_los_botones_que_importan_disparan_un_evento():
