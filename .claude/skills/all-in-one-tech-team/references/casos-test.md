@@ -1,4 +1,4 @@
-# Backtest de disparo — resultados (validado 19/Jul/2026; módulo 16 re-validado 21/Jul/2026; módulo 18 CI/CD agregado y re-validado 17/Sep/2026; protocolo Coder→QA→Executor agregado 19/Sep/2026)
+# Backtest de disparo — resultados (validado 19/Jul/2026; módulo 16 re-validado 21/Jul/2026; módulo 18 CI/CD agregado y re-validado 17/Sep/2026; protocolo Coder→QA→Executor agregado 19/Sep/2026; módulo 19 GSD agregado y re-validado 01/Oct/2026; módulos 20–26 —packs de terceros— agregados y re-validados 10/Dic/2026)
 
 Método: chequeo mecánico de cobertura de keywords en la `description` (word boundaries, sin
 substrings) + validación estructural (`quick_validate`) + ejecución real del instalador en sandbox.
@@ -23,8 +23,8 @@ re-correr estos casos.
 
 | # | Prompt | Por qué queda afuera |
 |---|---|---|
-| 1 | "proyectame la cobranza de agosto con CASHIA" | dominio forecasting — dueño: skill específico del usuario |
-| 2 | "escribime un post de LinkedIn sobre Kobra" | dominio contenido de marca — dueño: skill de contenido (deferencia) |
+| 1 | "proyectame la cobranza de agosto con mi sistema" | dominio forecasting — dueño: skill específico del usuario |
+| 2 | "escribime un post de LinkedIn sobre mi producto" | dominio contenido de marca — dueño: skill de contenido (deferencia) |
 | 3 | "¿cuánto es 15% de 2.400?" | trivial, sin skill |
 | 4 | "¿qué contradicciones hay en mi vault de Obsidian?" | cláusula de deferencia: el skill específico de vault manda |
 | 5 | "generá el batch de contenido de la semana para mi marca personal" | dominio generación de contenido de marca — dueño: skill de contenido (deferencia) |
@@ -160,3 +160,116 @@ lógica y se probó la detección de stack).
    `python scripts/cicd_check.py assets/cicd` con actionlint en el PATH (debe dar VERDE, exit 0).
 5. Protocolo Coder→QA→Executor: `bash scripts/pre_commit_hook.sh --demo` (debe terminar en
    `AUTOTEST: OK`, con el caso "sano" en VERDE y el "roto" en ROJO).
+
+## Módulo 19 — GSD (agregado 01/Oct/2026)
+
+Cambio en la `description`: se agregó el módulo 19 y sus disparadores; para entrar en 1024
+caracteres (quedó en 1020) se sacaron "mi AUC parece muy alto", "el monto proyectado no cierra" y
+"modelo por segmento o global". Esas tres frases las sigue cubriendo el skill específico de
+proyecciones honestas del usuario (dueño del dominio por la cláusula de deferencia), así que los
+positivos 3, 4 y 5 del módulo 17 pasan a disparar al especialista — que es el comportamiento
+correcto. Se recuperaron "scoreá este video", "holdout ciego", "pipeline de CI" e "integración
+continua".
+
+### Positivos — 8/8 ✅
+
+| # | Prompt | Gatillo |
+|---|---|---|
+| 1 | "armame el MVP desde cero para una app de turnos" | "MVP desde cero" |
+| 2 | "aplicá GSD a este proyecto" | "GSD" |
+| 3 | "quiero trabajar spec-driven en este repo" | "spec-driven" |
+| 4 | "¿cómo evito el context rot?" | "context rot" |
+| 5 | "armá el roadmap por fases del sistema" | "roadmap por fases" |
+| 6 | "hacé context engineering para que no pierda las decisiones entre sesiones" | "context engineering" |
+| 7 | "scoreá este video y decime qué falla" (regresión módulo 16) | "scoreá este video" |
+| 8 | "armame el pipeline de CI con integración continua" (regresión módulo 18) | "pipeline de CI", "integración continua" |
+
+### Negativos — 5/5 ✅
+
+| # | Prompt | Por qué queda afuera |
+|---|---|---|
+| 1 | "¿cuánto es 15% de 2.400?" | trivial |
+| 2 | "resumime esta reunión" | skill de minutas |
+| 3 | "escribí un post de LinkedIn" | skill de contenido |
+| 4 | "armá una query SQL para traer la cartera vencida" | skill de SQL del dominio |
+| 5 | "¿qué es un roadmap de producto?" | pregunta conceptual, no pide trabajo spec-driven |
+
+### Dorados — 4/4 ✅
+
+| # | Caso | Evidencia |
+|---|---|---|
+| 1 | `gsd_check.py --demo` | Proyecto sano → VERDE, waves {1: 01-01, 2: 01-02}. Proyecto roto → ROJO con los 7 hallazgos esperados (REQ v1 sin fase, REQ inexistente, 4 tareas, falta `<verify>`, placeholder, ciclo de dependencias, fase [x] sin SUMMARY). `AUTOTEST: OK` |
+| 2 | `pytest scripts/test_gsd_check.py -q` | 7 passed (normal, idempotencia de `--init`, vacío ×2, extremo ×3) |
+| 3 | `ruff check scripts/gsd_check.py scripts/test_gsd_check.py` | All checks passed |
+| 4 | `quick_validate` + `install.sh` en HOME simulado | "Skill is valid!", description 1020/1024; árbol instalado con `gsd-spec-driven.md`, `gsd_check.py` y su test |
+
+
+## Módulos 20–26 — packs de terceros (agregados 10/Dic/2026)
+
+Se sumaron 7 packs con 130 sub-skills (Superpowers, Matt Pocock, Marketing, UI UX Pro Max,
+Graphify, REA y Dify) en `references/packs/`. Cambio en la `description`: 26 módulos, los packs y
+sus disparadores; para entrar en 1024 caracteres (quedó en 1020) las frases de disparo van sin
+comillas y se mantienen **todas** las de la versión anterior. Se re-corrió el disparo contra la
+versión anterior (`scripts/disparo_check.py`, casos en `references/casos-disparo.txt`): ningún
+prompt que disparaba dejó de disparar y ningún negativo nuevo dispara.
+
+### Positivos — 31/31 ✅ (17 de regresión de los módulos 1–19 + 14 nuevos)
+
+| # | Prompt nuevo | Gatillo |
+|---|---|---|
+| 1 | "usá superpowers para esta feature" | "superpowers" |
+| 2 | "hacé brainstorming antes de codear el módulo de pagos" | "brainstorming" |
+| 3 | "hacé debugging sistemático de este test que falla" | "debugging sistemático" |
+| 4 | "grill me sobre este diseño" | "grill me" |
+| 5 | "armame un plan de marketing para el lanzamiento de la app" | "plan de marketing" |
+| 6 | "auditá el SEO de la web" | "SEO" |
+| 7 | "la landing no convierte: hacé CRO" | "CRO" |
+| 8 | "proponé un design system para la app" | "design system" |
+| 9 | "mejorá la UI/UX del dashboard" | "UI/UX" |
+| 10 | "corré graphify sobre el repo" | "graphify" |
+| 11 | "hacé ingeniería inversa del instalador de nuestra app" | "ingeniería inversa" |
+| 12 | "publicá este chatflow en Dify" | "Dify" |
+| 13 | "usá las skills de Matt Pocock para pasarlo a tickets" | "Matt Pocock" |
+| 14 | "armá la paleta con UI UX Pro Max" | "UI UX Pro Max" |
+
+### Negativos — 11/11 ✅
+
+Los 7 de las versiones anteriores (uno, la query SQL, lo resuelve la cláusula de deferencia igual
+que antes) y 4 nuevos: "resumime esta reunión", "actualizá la planilla de sucursales de este
+mes", "revisá si quedó bien la carga de ventas de México", "traducime este párrafo al portugués".
+
+### Dorados — 7/7 ✅ y 3 PARCIAL
+
+| # | Caso | Evidencia |
+|---|---|---|
+| 1 | Estructura | `quick_validate` → "Skill is valid!"; un solo `SKILL.md`; 157 archivos y ninguno comprimido (claude.ai guarda hasta 200 y ningún comprimido: la primera versión, con las sub-skills sueltas, tenía 1047; la segunda, con un comprimido por pack, tampoco se podía guardar) |
+| 2 | Índice | las 131 filas de `references/packs/INDICE.md` (130 sub-skills y el apoyo de Marketing) apuntan a la línea exacta donde empieza su sección |
+| 3 | Router | cada sub-skill nombrada en `references/packs-router.md` está en el índice de su pack |
+| 4 | Lectura | en los 13 tomos, cada fila de las tablas de tomo y de sección apunta a la línea exacta de su ancla, y los 1962 enlaces a otra parte (del mismo tomo o de otro) resuelven |
+| 5 | Scripts y datos | 112 archivos en `assets/packs/` con su ruta original; lo que no entra está listado en cada sección y en `PROCEDENCIA.md`, con el commit fijado de cada repo (los 4 zips de Drive que se pudieron bajar son idénticos a esos commits) |
+| 6 | Pack 23 | copia de `assets/packs/ui-ux-pro-max/` en una carpeta de trabajo → `scripts/search.py "dashboard de ventas B2B" --design-system` → exit 0 con patrón, estilo, paleta y tipografías |
+| 7 | Regresión | `gsd_check.py --demo` y `cicd_check.py --demo` → `AUTOTEST: OK`; `test_gsd_check.py` → 7 passed; `install.sh` con HOME de prueba → instala `references/packs` y `assets/packs` |
+| — | Packs 24, 25 y 26 | PARCIAL: Graphify, REA y Dify piden instalar su paquete o servidor (`graphifyy`, `rea-agents`, `difyctl`); no se instalaron en la validación |
+
+Enlaces que quedan sin destino, igual que fuera de las skills en el repo de origen: los que van a
+documentos del repo que no son parte de una sub-skill (`docs/development/` de REA, `CONTRIBUTING.md`)
+y los de ejemplo dentro del texto (`./src/billing/GLOSSARY.md`, `reference/finance.md`).
+
+## Módulos 27–29 — HyperFrames, AI Studio y web 3D (agregados 23/Dic/2026)
+
+Dos packs nuevos (10 sub-skills) y un módulo propio. La `description` quedó en 1023/1024: para hacer
+lugar, los nombres que ya están en la lista de módulos no se repiten como frase de disparo.
+
+- **Disparo:** 37 positivos, 13 negativos y 1 de deferencia contra la versión de 26 módulos → 0 fallas.
+- **Sin regresión:** los 7 packs anteriores se rearmaron desde sus commits fijados y quedaron idénticos.
+- **Índice:** las 140 filas apuntan a su línea exacta; 190 enlaces de los packs nuevos, 0 rotos.
+- **Tamaño:** 177 archivos (tope de claude.ai: 200), ninguno comprimido. `quick_validate` → válida.
+
+| Módulo | Evidencia |
+|---|---|
+| 27 | Plugin 0.10.64 instalado; `init` → `check` (ok) → `render` → H.264 1920×1080, 30 fps, 2 s, con el cuadro mirado. El lanzador también corre desde `assets/packs/` sin el plugin |
+| 28 | Plugin 1.1.0 instalado; `scrollshot.mjs` sobre una página local → capturas de escritorio y celular, exit 0. Ninguna de las 12 webs de `library/` quedó copiada en la skill (licencia) |
+| 29 | `npm install` a secas con React 18 → `ERESOLVE`; con `instalar_3d.mjs` instala y pasa `tsc --strict`. `Escena3D.tsx` en Chromium con React 18 y 19: se dibuja, se mueve, queda quieta con movimiento reducido, 0 errores. `--demo` → `AUTOTEST: OK` (9 casos) |
+
+**PARCIAL:** no se probaron voz, avatar ni música de `media-use` (piden cuenta o clave), ni una web
+completa de `library/`, ni los cuadros por segundo del 3D en un celular real.

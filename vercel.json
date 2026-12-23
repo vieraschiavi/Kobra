@@ -21,6 +21,14 @@
       "destination": "https://api.vercel.com/bot-protection/v1/proxy/:path*"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/landing/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/landing/robots.txt"
+    },
+    {
       "source": "/",
       "destination": "/landing/index.html"
     },
@@ -55,7 +63,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://api.vercel.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms https://snap.licdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.clarity.ms https://px.ads.linkedin.com; font-src 'self' data:; media-src 'self'; connect-src 'self' https://api.vercel.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms https://px.ads.linkedin.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         },
         {
           "key": "X-Content-Type-Options",

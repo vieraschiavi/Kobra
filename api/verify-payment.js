@@ -13,8 +13,10 @@
 // `ref` y se compara contra lo que MercadoPago devuelve — sin la coincidencia,
 // no importa que el pago exista y esté aprobado: no es SU pago.
 
-const { sign, secretoActivo, puedeFirmar } = require("./_license");
+const { sign, vencida, secretoActivo, puedeFirmar } = require("./_license");
+const { esDeKobra } = require("./_pago");
 const { limitar } = require("./_ratelimit");
+const { esServicio } = require("./_servicios");
 
 module.exports = async (req, res) => {
   // Sin esto se podía tantear payment_id a la velocidad que diera la red: es
@@ -49,7 +51,7 @@ module.exports = async (req, res) => {
     // El pago existe y puede estar aprobado, pero si no es el que ESTE
     // checkout originó, tratarlo como no aprobado — no se revela ni el plan
     // ni ningún otro dato del pago ajeno.
-    if (data.external_reference !== ref) {
+    if (data.external_reference !== ref || !esDeKobra(data)) {
       res.status(200).json({ approved: false, license: null, error: "referencia_no_coincide" });
       return;
     }
@@ -62,13 +64,23 @@ module.exports = async (req, res) => {
     // `puedeFirmar()` y no `secret`: con RS256 configurado, `sign()` no usa el
     // secreto — preguntar por él dejaba sin licencia a quien acababa de pagar.
     const secret = secretoActivo();
+    // Un servicio (soporte mensual) no lleva licencia: el cliente ya tiene
+    // la suya. `servicio: true` le dice a /descarga que muestre el
+    // comprobante en vez de esperar una licencia que nunca va a llegar.
+    if (approved && esServicio(plan)) {
+      res.status(200).json({ approved: true, status: data.status, plan: plan,
+                             license: null, servicio: true });
+      return;
+    }
     if (approved && puedeFirmar()) {
       try {
         license = sign({
           plan: plan,
           pid: paymentId,
           email: (data.payer && data.payer.email) || null,
+          desde: data.date_approved,
         }, secret);
+        if (vencida(license)) { license = null; licenseError = "licencia_vencida"; }
       } catch (e) {
         // Plan aprobado pero desconocido para el catálogo de licencias: no
         // podemos emitir algo que la app rechazaría. Se avisa en vez de

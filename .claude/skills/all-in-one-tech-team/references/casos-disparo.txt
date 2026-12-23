@@ -1,0 +1,51 @@
+P|activá el all in one para este proyecto
+P|convertite en mi full tech team: código, tests y deploy
+P|necesito el equipo técnico completo: repo, tests y deploy
+P|orquestá GitHub + Docker + Vercel para dejar el proyecto online
+P|armá un weekend SaaS con Supabase con auth
+P|dame la estrategia para hacer un video viral con guion viral
+P|scoreá este video y decime por qué no retiene
+P|armame el hook para mi video de TikTok
+P|hacé un backtest honesto sin leakage con doble ventana
+P|armame el pipeline de CI con integración continua y deploy automático
+P|configurá GitHub Actions para este repo
+P|armame el MVP desde cero para una app de turnos
+P|aplicá GSD a este proyecto
+P|quiero trabajar spec-driven en este repo
+P|¿cómo evito el context rot?
+P|armá el roadmap por fases del sistema
+P|hacé context engineering para que no pierda las decisiones
+P|usá superpowers para esta feature
+P|hacé brainstorming antes de codear el módulo de pagos
+P|hacé debugging sistemático de este test que falla
+P|grill me sobre este diseño
+P|armame un plan de marketing para el lanzamiento de la app
+P|auditá el SEO de la web
+P|la landing no convierte: hacé CRO
+P|proponé un design system para la app
+P|mejorá la UI/UX del dashboard
+P|corré graphify sobre el repo
+P|hacé ingeniería inversa del instalador de nuestra app
+P|publicá este chatflow en Dify
+P|usá las skills de Matt Pocock para pasarlo a tickets
+P|armá la paleta con UI UX Pro Max
+N|proyectame la cobranza de agosto con mi sistema
+N|escribime un post de LinkedIn sobre mi producto
+N|¿cuánto es 15% de 2.400?
+N|generá el batch de contenido de la semana para mi marca personal
+N|dame el playbook para llegar a 1000 usuarios con UGC
+N|resumime esta reunión
+D|armá una query SQL para traer la cartera vencida
+N|¿qué es un roadmap de producto?
+N|actualizá la planilla de sucursales de este mes
+N|revisá si quedó bien la carga de ventas de México
+N|traducime este párrafo al portugués
+P|armame un video en HTML del lanzamiento
+P|usá HyperFrames para el explainer
+P|quiero una landing con animación con scroll
+P|usá AI Studio para la web del estudio
+P|poné una escena 3D en la portada
+P|integrá three.js en el frontend
+N|resumime este video de YouTube
+N|imprimí la pieza en 3D
+N|hacé scroll hasta el final de la página

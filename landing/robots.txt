@@ -1,0 +1,8 @@
+# MV Kobra AI · mvkobranzaia.com
+# Se indexa la web pública. No: la API, el monitor interno ni los paneles.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /monitor
+
+Sitemap: https://mvkobranzaia.com/sitemap.xml

@@ -224,6 +224,25 @@ def _admin_de_la_instalacion(u: Usuario = Depends(solo_admin)) -> Usuario:
     return u
 
 
+def _base_permitida(u: Usuario, conn_url: str) -> None:
+    """Una empresa alojada no puede leer las bases de este servidor.
+
+    `solo_admin` deja pasar al admin de CUALQUIER empresa, y la URL la escribe
+    él: con `sqlite:///…` leía los archivos de este servidor. La principal —la
+    única que existe en la app instalada— sigue conectando a lo que quiera.
+    """
+    if u.empresa == EMPRESA_DEFAULT:
+        return
+    from backend_venta import uso as kuso
+    from kobra import backup as kbackup
+    from kobra import consulta_bd as kcbd
+    try:
+        kcbd.exigir_base_ajena(conn_url, (ROOT, DIR_DATOS, kconfig.CONFIG_DIR, kuso.DB_PATH,
+                                          kbackup.BACKUP_DIR_DEFAULT))
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+
+
 # ---------------------------------------------------------------------------
 # Datos por empresa (multi-tenant por directorio)
 # ---------------------------------------------------------------------------
@@ -1582,10 +1601,12 @@ def _url_bd(datos: AutomlBdIn) -> str:
     return f"{dialecto}://{cred}{datos.servidor}:{puerto}/{datos.base}"
 
 
-def _conectar_bd(datos: AutomlBdIn):
+def _conectar_bd(datos: AutomlBdIn, u: Usuario):
     from kobra import consulta_bd as kcbd
+    url = _url_bd(datos)
+    _base_permitida(u, url)
     try:
-        eng = kcbd.conectar(_url_bd(datos))
+        eng = kcbd.conectar(url)
         with eng.connect():
             pass                     # probar la conexión ANTES de usarla
         return eng
@@ -1621,7 +1642,7 @@ def _tabla_bd(eng, tabla: str, limite: int | None) -> pd.DataFrame:
 def automl_bd_tablas(datos: AutomlBdIn, u: Usuario = Depends(solo_admin)):
     """Conecta y lista las tablas, para que el usuario elija cuál entrenar."""
     kplan.exigir("automl", _MODULO_AUTOML)
-    eng = _conectar_bd(datos)
+    eng = _conectar_bd(datos, u)
     from sqlalchemy import inspect
     insp = inspect(eng)
     return {"tablas": sorted(insp.get_table_names()),
@@ -1635,7 +1656,7 @@ def automl_bd_columnas(datos: AutomlBdIn, u: Usuario = Depends(solo_admin)):
     kplan.exigir("automl", _MODULO_AUTOML)
     if not datos.tabla:
         raise HTTPException(400, "Falta elegir la tabla.")
-    eng = _conectar_bd(datos)
+    eng = _conectar_bd(datos, u)
     # Vista previa: 5 filas alcanzan para elegir columnas. Pero «filas» es
     # el TOTAL real de la tabla (COUNT), no lo que trajo la vista previa:
     # antes decía «200 filas leídas» de una tabla de millones.
@@ -1659,7 +1680,7 @@ def automl_bd_entrenar(datos: AutomlBdIn, u: Usuario = Depends(solo_admin)):
     kplan.exigir("automl", _MODULO_AUTOML)
     if not datos.tabla or not datos.objetivo:
         raise HTTPException(400, "Faltan la tabla y/o la columna objetivo.")
-    df = _tabla_bd(_conectar_bd(datos), datos.tabla, limite=None)
+    df = _tabla_bd(_conectar_bd(datos, u), datos.tabla, limite=None)
     try:
         resultado = kautoml.entrenar(df, datos.objetivo, datos.columna_fecha)
     except kautoml.DatosInsuficientes as e:
@@ -1753,6 +1774,7 @@ def datos_analizar_base(cx: ConexionBD, u: Usuario = Depends(solo_admin)):
     por qué poder apuntar el producto a cualquier base.
     """
     kplan.exigir("ingenieria_datos", _MODULO_ING)
+    _base_permitida(u, cx.url)
     try:
         tablas = kfuentes.leer_base(cx.url, cx.tabla, cx.consulta, cx.esquema)
     except kfuentes.FuenteInvalida as e:
@@ -2219,7 +2241,18 @@ def campana_plan(u: Usuario = Depends(usuario_actual), limite: int = 50,
     g_vacio = {"total": 0, "con_historial": 0, "contactos": [], "bloqueo": None}
     if g is None or g.empty or "fecha_gestion" not in g.columns:
         return g_vacio
-    completo = kcam.plan_contacto_hoy(g, scored=_scored(u.empresa),
+    # Con la cartera de DEMOSTRACIÓN, "hoy" se ancla al final de su historial
+    # sintético. Con el reloj de pared, la ventana de 90 días de
+    # contactabilidad se vació sola cuando el calendario pasó el último mes
+    # generado (junio 2026): desde septiembre la demo mostraba cero canales
+    # elegidos por historial — el producto parecía roto por una fecha. El
+    # horario legal (`ahora`) sigue siendo el reloj real. Con la cartera real
+    # no se toca nada: ahí "hoy" es hoy.
+    hoy = None
+    if _modo_cartera(u.empresa) == "demo":
+        ultima = pd.to_datetime(g["fecha_gestion"], errors="coerce").max()
+        hoy = ultima.date() if pd.notna(ultima) else None
+    completo = kcam.plan_contacto_hoy(g, hoy=hoy, scored=_scored(u.empresa),
                                       solo_contactables=False)
     if completo is None or completo.empty:
         return g_vacio
@@ -2848,7 +2881,7 @@ def proveedor_ia_estado(u: Usuario = Depends(_admin_de_la_instalacion)):
     /actualizar_modelos para refrescarlo contra la API del proveedor)."""
     kconfig.aplicar()
     return {"proveedor": kllm.proveedor_activo(), "proveedores": list(kllm.PROVEEDORES),
-            "claves_configuradas": {p: kllm.disponible(proveedor=p) for p in kllm.PROVEEDORES},
+            "claves_configuradas": {p: kllm.clave_propia(p) for p in kllm.PROVEEDORES},
             "modelos": {p: {"activo": kllm.modelo_de(p),
                             "disponibles": kllm.modelos_disponibles(p),
                             "actualizado": kllm.fecha_actualizacion_modelos(p)}
@@ -3124,6 +3157,7 @@ def cartera_importar_sql(datos: ImportarSQLIn, u: Usuario = Depends(solo_admin))
     SELECT/WITH. Igual que el CSV, se scorea con ProbPago, se aplica la
     estrategia y se activa el modo 'real'. La URL de conexión no se loguea."""
     kplan.exigir("erp", "la importación directa desde tu base de datos")
+    _base_permitida(u, datos.conn_url)
     try:
         contactos = kcartera.desde_base_de_datos(datos.conn_url, datos.consulta)  # limite=None
     except ValueError as e:
@@ -3484,6 +3518,17 @@ class PortalConfigIn(BaseModel):
 
 @app.post("/api/portal/config")
 def portal_config_guardar(datos: PortalConfigIn, u: Usuario = Depends(solo_admin)):
+    webhook = str((datos.erp or {}).get("webhook_url") or "")
+    if webhook and u.empresa != EMPRESA_DEFAULT:
+        # Lo llama ESTE servidor en cada pago: en hosted, una empresa podría
+        # apuntarlo a un servicio interno.
+        from urllib.parse import urlsplit
+
+        from kobra import consulta_bd as kcbd
+        try:
+            kcbd.exigir_host_publico(urlsplit(webhook).hostname or "localhost")
+        except ValueError as e:
+            raise HTTPException(400, f"Webhook del ERP: {e}") from e
     cfg = kportal.guardar_config(_dir_portal(u.empresa), datos.model_dump(exclude_none=True))
     return {**cfg, "erp_api_key_efectiva":
             kportal.api_key_erp(_dir_portal(u.empresa), _secreto())}

@@ -9,6 +9,7 @@ si la verificación no ejecuta de verdad, el checklist es un "debería andar"
 con tildes.
 """
 import os
+from datetime import date
 
 import pandas as pd
 import pytest
@@ -76,6 +77,24 @@ def test_activar_es_determinista(tmp_path):
     ca = pd.read_csv(tmp_path / "a" / "kobra_scored.csv")
     cb = pd.read_csv(tmp_path / "b" / "kobra_scored.csv")
     pd.testing.assert_frame_equal(ca, cb)
+
+
+@pytest.mark.parametrize("hoy", [date(2026, 7, 5), date(2026, 12, 31), date(2028, 3, 1)])
+def test_la_demo_no_se_vence(hoy):
+    """Con fechas fijas, a los 90 días del último contacto el plan de campaña se
+    quedaba sin historial y la demo mostraba el automático apagado."""
+    from kobra import campana
+    g = de.generar("financiera", hoy=hoy)["kobra_gestiones"]
+    fechas = pd.to_datetime(g["fecha_gestion"])
+    assert fechas.max() < pd.Timestamp(hoy), "hay gestiones en el futuro"
+    assert campana.preferencias_contacto(g, hoy)["canal_preferido"].notna().any()
+
+
+def test_los_montos_de_la_demo_no_dependen_del_dia():
+    a, b = (de.generar("financiera", hoy=d)["kobra_gestiones"]
+            for d in (date(2026, 7, 5), date(2028, 3, 1)))
+    for col in ("id_deudor", "resultado", "recupero", "monto_acordado"):
+        assert list(a[col]) == list(b[col]), col
 
 
 def test_un_escenario_inventado_se_rechaza():

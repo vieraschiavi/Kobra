@@ -11,7 +11,7 @@
 // incapaz de aceptar la licencia — que es exactamente el bug que había.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { sign, verify, secretoActivo, PLANES } = require("./_license");
+const { sign, verify, vencida, secretoActivo, PLANES } = require("./_license");
 
 const CLAVE_PRUEBA = "un-secreto-de-prueba-bien-largo-de-32b";
 // Nombres en español a propósito: `tests/test_seguridad.py` marca como posible
@@ -140,4 +140,57 @@ test("dos compras del mismo plan no producen la misma licencia", () => {
   const a = sign({ plan: "pro", pid: "1" }, CLAVE_PRUEBA);
   const b = sign({ plan: "pro", pid: "2" }, CLAVE_PRUEBA);
   assert.notEqual(a, b);
+});
+
+test("la licencia cuenta desde el pago: volver a pedirla no corre el vencimiento", () => {
+  const hace20Dias = new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString();
+  const lic = sign({ plan: "basico", pid: "1", email: "x@y.com", desde: hace20Dias }, CLAVE_PRUEBA);
+  const c = verify(lic, CLAVE_PRUEBA);
+  const diasQueQuedan = (c.exp - Date.now() / 1000) / 86400;
+  const comprados = PLANES.basico.dias || 30;
+  assert.ok(Math.abs(diasQueQuedan - (comprados - 20)) < 0.1,
+    `quedan ${diasQueQuedan} días y deberían quedar ${comprados - 20}`);
+  assert.equal(vencida(lic), false);
+});
+
+test("una fecha de pago futura o rota no estira la licencia", () => {
+  for (const desde of ["2999-01-01T00:00:00Z", "no-es-una-fecha", undefined, null]) {
+    const c = verify(sign({ plan: "basico", pid: "1", email: "x@y.com", desde }, CLAVE_PRUEBA),
+                     CLAVE_PRUEBA);
+    assert.ok(Math.abs(c.iat - Date.now() / 1000) < 5, `iat corrido con desde=${desde}`);
+  }
+});
+
+// --- URL de la IA incluida, firmada en la licencia --------------------------
+
+function payloadDe(tok) {
+  return JSON.parse(Buffer.from(tok.split(".")[1], "base64url").toString("utf8"));
+}
+
+test("la URL del gateway solo va en una licencia por contrato (con apis_incluidas)", () => {
+  const antes = process.env.KOBRA_GATEWAY_URL;
+  process.env.KOBRA_GATEWAY_URL = "https://gw.vendedor.com/";
+  try {
+    const contrato = { plan: "pro", pid: "1", features: [...PLANES.pro.features, "apis_incluidas"] };
+    assert.equal(payloadDe(sign(contrato, CLAVE_PRUEBA)).gw, "https://gw.vendedor.com");
+    // Lo que vende el checkout: la IA la pone el cliente, no se le indica
+    // adónde pedirla al vendedor. Ningún plan del catálogo la trae.
+    for (const plan of Object.keys(PLANES)) {
+      assert.ok(!PLANES[plan].features.includes("apis_incluidas"), plan);
+      assert.equal(payloadDe(sign({ plan, pid: "1" }, CLAVE_PRUEBA)).gw, undefined, plan);
+    }
+  } finally {
+    if (antes === undefined) delete process.env.KOBRA_GATEWAY_URL; else process.env.KOBRA_GATEWAY_URL = antes;
+  }
+});
+
+test("una URL de gateway sin https no se firma (la licencia viaja como Bearer)", () => {
+  const antes = process.env.KOBRA_GATEWAY_URL;
+  process.env.KOBRA_GATEWAY_URL = "http://gw.vendedor.com";
+  try {
+    const contrato = { plan: "pro", pid: "1", features: [...PLANES.pro.features, "apis_incluidas"] };
+    assert.equal(payloadDe(sign(contrato, CLAVE_PRUEBA)).gw, undefined);
+  } finally {
+    if (antes === undefined) delete process.env.KOBRA_GATEWAY_URL; else process.env.KOBRA_GATEWAY_URL = antes;
+  }
 });

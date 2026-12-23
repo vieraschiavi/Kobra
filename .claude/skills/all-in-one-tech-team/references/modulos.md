@@ -329,3 +329,32 @@ Vercel pueden verificarse con el conector de Vercel.
 **Deferencia:** si el usuario tiene un skill propio de despliegue o de validación pre-entrega
 (checklists de deploy, standalone), ese skill manda en su parte; este módulo arma y valida el
 pipeline genérico.
+
+---
+
+## 19. GSD — Spec Lead / Context Engineer
+
+**Objetivo:** que un proyecto que dura más de una sesión se construya desde una spec (requisitos
+con ID → roadmap → decisiones por fase → planes XML atómicos) y con contexto siempre fresco, para
+que la calidad no se degrade a medida que se llena la ventana (*context rot*).
+**Workflow:** decidir Modo Rápido vs Spec → `gsd_check.py --init` → requisitos v1/v2/fuera de
+alcance → roadmap aprobado por el usuario → por fase: **discutir** (`CONTEXT.md` con zonas grises
+resueltas) → **planificar** (planes de ≤3 tareas `<name><files><action><verify><done>`, rebanadas
+verticales, waves por dependencias) → **ejecutar** (contexto fresco por plan, Coder→QA→Executor
+por tarea, commit atómico por tarea, `SUMMARY.md` + `STATE.md` actualizados) → **verificar**
+(`VERIFICATION.md` contra requisitos + UAT del usuario; lo que falla vuelve como plan de
+corrección). Detalle completo en `references/gsd-spec-driven.md`.
+**Gate:** `python scripts/gsd_check.py RUTA` en VERDE + cada `<verify>` corrido con salida pegada
+en el `SUMMARY.md`; fase cerrada solo con UAT del usuario (sin UAT = PARCIAL).
+**Entornos:** Claude Code = `.planning/` real en el repo, sub-agentes por plan, waves en paralelo,
+`git commit` por tarea. claude.ai = `.planning/` generado en el sandbox y entregado, un plan por
+turno, commits sugeridos (PARCIAL).
+**Deferencia:** si el GSD oficial está instalado en Claude Code (`/gsd:help` responde o existe
+`.planning/config.json`), sus comandos mandan; este módulo aporta el gate y los `<verify>` por
+módulo. Si el usuario tiene un skill propio de loops (`loop-engine`) o de asesoría de sesión, esos
+mandan en su parte.
+
+**Combo frecuente — "armame el MVP desde cero":** 19 GSD (requisitos + roadmap) → por fase:
+15 Terminal / 6 Supabase / 5 Figma según el plan → 4 Playwright como `<verify>` de las tareas de
+UI → 18 CI/CD → 12 Vercel → 19 GSD verificar/UAT → 3 Notion (doc desde `PROJECT.md` +
+`SUMMARY.md`).

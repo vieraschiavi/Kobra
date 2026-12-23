@@ -42,6 +42,16 @@ jobs:
   generar:
     runs-on: ubuntu-latest
     steps:
+      # La clave sale por el resumen del run. Con el repositorio PÚBLICO ese
+      # resumen lo lee cualquiera: sería publicar la privada con la que se
+      # firman las licencias, o el código que abre cualquier instalación.
+      - name: El repo tiene que ser privado
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::Con el repo público, la clave quedaría a la vista de cualquiera."
+          echo "::error::Poné el repo en privado y volvé a correr esto."
+          exit 1
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
