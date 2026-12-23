@@ -98,16 +98,17 @@ def test_los_cuadros_del_producto_existen():
 
 
 def test_pdf_descargable_tiene_las_diapositivas_y_pesa_poco():
-    from pypdf import PdfReader
-
+    # Sin pypdf (no está en requirements.txt): Chromium escribe cada página
+    # como un objeto /Type /Page suelto, sin object streams comprimidos.
     assert PDF.is_file()
     assert PDF.stat().st_size < TOPE_MB * 1e6
-    lector = PdfReader(str(PDF))
-    assert len(lector.pages) == DIAPOSITIVAS
-    caja = lector.pages[0].mediabox
-    assert abs(float(caja.width) / float(caja.height) - 16 / 9) < 0.01
-    # El texto queda seleccionable (no es una imagen por página).
-    assert "Cobrá más" in lector.pages[0].extract_text()
+    crudo = PDF.read_bytes()
+    assert b"/ObjStm" not in crudo, "el PDF comprime sus objetos: contar páginas con un parser"
+    assert len(re.findall(rb"/Type\s*/Page(?![s\w])", crudo)) == DIAPOSITIVAS
+    ancho, alto = map(float, re.search(rb"/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)", crudo).groups())
+    assert abs(ancho / alto - 16 / 9) < 0.01
+    # El texto queda seleccionable (no es una imagen por página): lleva fuentes.
+    assert b"/FontFile" in crudo
 
 
 def test_pptx_descargable_tiene_las_diapositivas_con_notas():
