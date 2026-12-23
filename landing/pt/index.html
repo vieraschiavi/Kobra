@@ -37,6 +37,7 @@
 <meta name="twitter:description" content="Prioriza quem ligar pelo valor esperado de recuperação, negocia por voz e WhatsApp e registra cada promessa. Demo com dados sintéticos.">
 <meta name="twitter:image" content="https://mvkobranzaia.com/landing/og.png">
 <script src="/landing/botid-init.js" defer></script>
+<link rel="preload" href="/landing/fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Medición, atribución por UTM, WhatsApp y agenda: los datos los pone el
      dueño en marketing-config.js; vacío = no se carga nada. -->
 <script src="/landing/marketing-config.js"></script>
@@ -46,6 +47,15 @@
      del FAQ visible de esta misma página: no editar a mano. -->
 <script type="application/ld+json" id="ld-json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://mvkobranzaia.com/#organizacion","name":"MV Kobra AI","url":"https://mvkobranzaia.com/","logo":"https://mvkobranzaia.com/landing/mv_icon.png","parentOrganization":{"@type":"Organization","name":"MV Software"}},{"@type":"SoftwareApplication","name":"MV Kobra AI","applicationCategory":"BusinessApplication","operatingSystem":"Windows, Web","url":"https://mvkobranzaia.com/pt/","inLanguage":"pt","description":"Cobrança com IA: prioriza quem ligar pelo valor esperado de recuperação, liga e negocia por voz e WhatsApp e registra cada promessa.","publisher":{"@id":"https://mvkobranzaia.com/#organizacion"},"offers":[{"@type":"Offer","name":"Básico","price":"99","priceCurrency":"USD","url":"https://mvkobranzaia.com/pt/#precios"},{"@type":"Offer","name":"Starter","price":"690","priceCurrency":"USD","url":"https://mvkobranzaia.com/pt/#precios"},{"@type":"Offer","name":"Pro · Produto completo","price":"349","priceCurrency":"USD","url":"https://mvkobranzaia.com/pt/#precios"},{"@type":"Offer","name":"Enterprise","price":"1500","priceCurrency":"USD","url":"https://mvkobranzaia.com/pt/#precios"}]},{"@type":"FAQPage","inLanguage":"pt","mainEntity":[{"@type":"Question","name":"E se a IA tratar mal os meus clientes?","acceptedAnswer":{"@type":"Answer","text":"Você define o desconto máximo e as parcelas: o agente nunca oferece mais. Na campanha automática ele respeita a faixa de horário, os feriados, os limites de frequência e a lista de Não Contatar. Se o devedor pede para falar com uma pessoa, encerra com cortesia e deixa o atendimento marcado para um agente retomar. E antes de decidir você pode ver o filme: uma ligação real com dados sintéticos, sem cortes."}},{"@type":"Question","name":"Para quem ele liga primeiro?","acceptedAnswer":{"@type":"Answer","text":"Para quem deixa mais dinheiro esperado hoje: ordena a carteira por probabilidade de pagamento × saldo, líquido do desconto que seria oferecido, e antes de tudo volta às promessas vencidas sem pagamento. Não liga por antiguidade nem por ordem alfabética."}},{"@type":"Question","name":"Os meus dados saem da minha empresa?","acceptedAnswer":{"@type":"Answer","text":"A análise da carteira, o scoring, a priorização e o registro rodam na sua máquina, até sem internet. As ligações, o WhatsApp e a redação com IA usam internet: a conversa passa pelo Twilio e pelo provedor de IA que você configurar, com contas no seu nome."}},{"@type":"Question","name":"Do que eu preciso para começar?","acceptedAnswer":{"@type":"Answer","text":"Sua carteira em Excel, CSV ou uma consulta SQL, e uma conta Twilio no seu nome para as ligações (e WhatsApp Business se quiser esse canal). Instala no Windows, como pasta portátil sem permissão de administrador, ou na nuvem."}},{"@type":"Question","name":"Ele se conecta à minha central telefônica e ao meu sistema?","acceptedAnswer":{"@type":"Answer","text":"O agente liga pelo Twilio. O copiloto escuta as ligações dos seus agentes em centrais com SIPREC (ponte para Avaya incluída). Os atendimentos são exportados para o seu ERP em CSV, Excel, por API ou por SQL (PostgreSQL, MySQL, SQL Server, SQLite), e os pagamentos do portal são imputados sozinhos por webhook ou API."}},{"@type":"Question","name":"Funciona fora do Uruguai?","acceptedAnswer":{"@type":"Answer","text":"Sim: a plataforma está em espanhol, português e inglês e os preços aparecem na sua moeda de referência. A política de contato vem configurada para o Uruguai (faixa de horário, feriados e limites) e é ajustada para o seu país com o seu assessor jurídico antes de começar a ligar."}},{"@type":"Question","name":"Quanto custa e tem fidelidade?","acceptedAnswer":{"@type":"Answer","text":"A partir de US$99 por mês com 300 gestões incluídas, sem fidelidade: cada mês é pago à parte, sem débito automático. É cobrado em pesos uruguaios por MercadoPago, cartão ou transferência. Os planos e o que cada um inclui estão na seção Planos."}},{"@type":"Question","name":"Como sei se funciona antes de me comprometer?","acceptedAnswer":{"@type":"Answer","text":"Com o Programa Clientes Fundadores: separamos ao acaso uma parte da sua carteira, que não é carregada na Kobra, e depois de 30 dias comparamos contato, promessas, cumprimento e recuperação contra esse grupo de controle. Se não ganhar, você não paga o segundo mês."}}]}]}</script>
 <style>
+/* Tipografía propia, servida desde el sitio (la CSP solo deja fuentes de 'self'):
+   Sora para titulares y cifras, con carácter técnico y geométrico; Inter para
+   leer, la más legible en pantalla a tamaños chicos. Solo el subconjunto latino
+   (cubre español y portugués), en una sola fuente variable cada una. Licencia
+   OFL, en landing/fonts/. */
+@font-face{font-family:"Sora";src:url(/landing/fonts/sora-latin-wght-normal.woff2) format("woff2");
+  font-weight:100 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url(/landing/fonts/inter-latin-wght-normal.woff2) format("woff2");
+  font-weight:100 900;font-style:normal;font-display:swap}
 :root{
   --navy:#081527; --navy2:#0c2137; --hero-a:#0d2440; --hero-b:#081324;
   --amber:#f2b441; --amber2:#e39a2e; --amber-ink:#1c1305;
@@ -53,7 +63,8 @@
   --line:#1d3149; --line2:#2a4160;
   --paper:#ffffff; --ink-d:#122238; --muted-d:#586a80; --line-d:#e6ebf2; --tint:#f4f7fb;
   --blue:#215ea3; --green:#00c896;   /* 5.89:1 sobre el celeste del resalte (AA) */
-  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --display:"Sora","Inter",ui-sans-serif,system-ui,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
 *{box-sizing:border-box}
@@ -66,7 +77,8 @@ body{margin:0;background:var(--navy);color:var(--ink);font-family:var(--sans);li
   -webkit-font-smoothing:antialiased;padding:14px}
 a{color:inherit;text-decoration:none}
 .wrap{max-width:1120px;margin:0 auto;padding:0 26px}
-h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;letter-spacing:-.02em}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;letter-spacing:-.02em;font-family:var(--display)}
+.h2,.metric .v,.plan .amt,.mcard .amt,.brand b{font-family:var(--display)}
 .am{color:var(--amber)}
 .tnum{font-variant-numeric:tabular-nums}
 
@@ -75,11 +87,12 @@ nav{position:sticky;top:0;z-index:30;background:rgba(8,19,36,.82);backdrop-filte
 nav .wrap{display:flex;align-items:center;gap:16px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800}
 .mk{width:30px;height:30px;border-radius:8px;display:block}
-.brand b{font-size:15px}.brand small{color:var(--muted);font-weight:600;font-size:12px}
+.brand b{font-size:15px;white-space:nowrap}.brand small{color:var(--muted);font-weight:600;font-size:12px}
 .nlinks{display:flex;gap:4px;margin-left:14px}
-.nlinks a{color:var(--muted);font-size:13.5px;font-weight:600;padding:7px 11px;border-radius:8px}
+.nlinks a{color:var(--muted);font-size:13.5px;font-weight:600;padding:7px 11px;border-radius:8px;white-space:nowrap}
+@media(max-width:1320px){.nlinks{margin-left:6px;gap:0}.nlinks a{padding:7px 8px;font-size:13px}}
 .nlinks a:hover{color:#fff;background:rgba(255,255,255,.06)}
-@media(max-width:900px){.nlinks{display:none}}
+@media(max-width:1120px){.nlinks{display:none}}
 .right{margin-left:auto;display:flex;align-items:center;gap:10px}
 .lang{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--line2);border-radius:8px;padding:3px}
 .lang button{background:none;border:0;color:var(--faint);font-size:11.5px;font-weight:800;padding:5px 8px;
@@ -98,6 +111,12 @@ nav .wrap{display:flex;align-items:center;gap:16px;height:60px}
 .btn-o:hover{border-color:var(--amber);color:var(--amber)}
 .btn-buy{padding:8px 15px}
 @media(max-width:560px){.btn-buy{display:none}}
+/* En un teléfono chico el menú no entra: el país muestra solo la bandera y el
+   principio del nombre (el nombre completo sigue en la lista al abrirla) y el
+   logo pierde el texto antes que partirse en tres renglones. */
+@media(max-width:480px){nav .wrap{gap:10px;padding:0 14px}.right{gap:6px}
+  .pais-sel select{width:64px;padding:6px 4px}.lang button{padding:5px 6px}}
+@media(max-width:360px){.brand b{display:none}}
 
 /* HERO (rounded dark card) */
 .hero{position:relative;background:
@@ -404,6 +423,27 @@ nav{background:rgba(8,19,36,.62);
   .hcta .btn::after{display:none}
   .js-cine .revelar{opacity:1;transform:none;transition:none}
   .hero .hgrid{translate:none}}
+/* --- 8. La cartera en 3D (WebGL) ----------------------------------------
+   Detrás de todo el contenido del hero vive un canvas que pinta
+   landing/cartera3d.js: cada punto es un deudor; los más probables de pagar,
+   en ámbar y cerca del agente; los pulsos son llamadas y el verde, un arreglo
+   cerrado. La máscara lo funde hacia el titular para que el texto siempre se
+   lea con el mismo contraste. Si no hay WebGL el script saca el canvas y la
+   leyenda queda oculta (no hay `.con-3d`): el hero vuelve a ser el de siempre. */
+.hero .cartera3d{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.5) 50%,#000 66%);
+          mask-image:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.5) 50%,#000 66%)}
+@media(max-width:920px){.hero .cartera3d{
+  -webkit-mask-image:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.6) 52%,#000 72%);
+          mask-image:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.6) 52%,#000 72%)}}
+/* Con la escena andando, el brillo de fondo baja un poco: la luz la pone ella. */
+.hero.con-3d::before{opacity:.55}
+.leyenda3d{display:none;position:absolute;z-index:2;right:22px;bottom:14px;margin:0;
+  font-size:11.5px;line-height:1.4;color:var(--faint);letter-spacing:.01em;max-width:46ch;text-align:right}
+.hero.con-3d .leyenda3d{display:block}
+.leyenda3d::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;
+  background:var(--amber);box-shadow:0 0 8px var(--amber);vertical-align:1px}
+@media(max-width:920px){.leyenda3d{position:static;text-align:left;padding:0 30px 22px;max-width:none}}
 /* Sin cursor no hay nada que seguir: en touch se ahorra la batería. */
 @media(hover:none),(pointer:coarse){
   .hero .spot{display:none}
@@ -448,6 +488,8 @@ nav{background:rgba(8,19,36,.62);
 <!-- Capa del spotlight: la pinta el CSS siguiendo al cursor. Decorativa
      pura, por eso queda fuera del flujo del contenido. -->
 <div class="spot" aria-hidden="true"></div>
+<!-- La cartera en 3D: decorativa, la pinta landing/cartera3d.js (WebGL). -->
+<canvas class="cartera3d" aria-hidden="true"></canvas>
 <!-- La cartera en 3D (landing/hero3d.js). El canvas es decorativo para el
      lector de pantalla; lo que significa lo dice la leyenda, que es texto. -->
 <canvas id="hero3d" aria-hidden="true"></canvas>
@@ -477,7 +519,9 @@ nav{background:rgba(8,19,36,.62);
     <div class="b ok" data-i="cb5">✓ Arreglo de pago registrado</div>
   </div>
   </div>
-</div></div></div></header>
+</div>
+<p class="leyenda3d" data-i="ley3d">Ilustración: cada punto es un deudor · ámbar, más probable que pague · verde, arreglo cerrado</p>
+</div></div></header>
 
 <!-- PELÍCULA: la demo completa, de la mora al recupero -->
 <section id="pelicula" class="panel"><div class="wrap" style="text-align:center">
@@ -822,7 +866,7 @@ var I18N={
     nav1:"Funcionalidades",nav2:"Perguntas",navp:"O filme",nav3:"Planos",navd:"Demo",navr:"Fundadores",navc:"Contato",navbuy:"Comprar",
     pfey:"O filme",pfh:"Da inadimplência à recuperação: a demo completa",
     pfl:"Um único vídeo, sem cortes, sobre a plataforma real: a situação de partida com a inadimplência na tela, a carteira pontuada com o ProbPago, o agente IA por voz e WhatsApp, o portal de pagamentos, o painel conversacional, governança, KPIs próprios, AutoML, logística e projetos — até o resultado. Dados 100% sintéticos. Há um filme por idioma: troque o idioma acima e o vídeo muda, com o programa e a voz em espanhol, português ou inglês.",
-    kick:"IA para cobranças · voz natural",
+    kick:"IA para cobranças · voz natural",ley3d:"Ilustração: cada ponto é um devedor · âmbar, mais provável que pague · verde, acordo fechado",
     h1:"Cobre mais <span class=\"am\">sem contratar mais gente</span>",
     lead:"A MV Kobra AI primeiro decide quem ligar —ordena sua carteira por probabilidade de pagamento × saldo— e depois liga, negocia por WhatsApp dentro do horário definido pela sua política de contato e registra cada promessa para voltar a cobrá-la se vencer. Os resultados vão para o seu ERP (PostgreSQL, MySQL, SQL Server ou via API).",
     hb1:"Pedir uma demo",hb2:"Planos a partir de USD 99",
@@ -903,7 +947,7 @@ var I18N={
     nav1:"Features",nav2:"Questions",navp:"The film",nav3:"Plans",navd:"Demo",navr:"Founders",navc:"Contact",navbuy:"Buy",
     pfey:"The film",pfh:"From arrears to recovery: the full demo",
     pfl:"A single uncut video against the real platform: the starting point with arrears on screen, the portfolio scored with ProbPago, the AI agent on voice and WhatsApp, the payment portal, the conversational board, governance, custom KPIs, AutoML, logistics and projects — all the way to the result. 100% synthetic data. There is one film per language: switch the language above and the video switches with it — the software and the voice in Spanish, Portuguese or English.",
-    kick:"AI for collections · natural voice",
+    kick:"AI for collections · natural voice",ley3d:"Illustration: each dot is a debtor · amber, more likely to pay · green, deal closed",
     h1:"Collect more <span class=\"am\">without hiring more agents</span>",
     lead:"MV Kobra AI first decides who to call —it ranks your portfolio by payment probability × balance— and then calls, negotiates over WhatsApp within the hours your contact policy allows, and logs every promise so it is worked again if it lapses. Results go to your ERP (PostgreSQL, MySQL, SQL Server or via API).",
     hb1:"Request a demo",hb2:"Plans from USD 99",
@@ -1362,6 +1406,7 @@ if(btnResena){btnResena.addEventListener('click',function(){
   }, {passive:true});
 })();
 </script>
+<script src="/landing/cartera3d.js" defer></script>
 <!-- Escena 3D del hero. Módulo: se carga diferido y no frena el primer
      pintado; si falla, el hero queda como antes. -->
 <script type="module" src="/landing/hero3d.js"></script>
