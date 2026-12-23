@@ -197,9 +197,6 @@ module.exports = async (req, res) => {
                     "estado:", data.status, "payment_id:", paymentId,
                     "plan:", plan, "monto:", monto, "email:", email);
       const clave = process.env.RESEND_API_KEY;
-      if (!clave || !permitirMail(paymentId)) {
-        // Sin mail, o el mismo aviso repetido más de la cuenta: queda el log.
-      } else if (esServicio(plan)) {
       if (clave && esServicio(plan) && permitirMail(paymentId)) {
         // Un pago de soporte nunca emitió licencia: no hay nada que revisar
         // del lado del programa, solo que ese mes de soporte quedó sin pagar.
@@ -208,7 +205,6 @@ module.exports = async (req, res) => {
           `MercadoPago informó "${data.status}" sobre un pago de ${SERVICIOS[plan].title}.\n\n` +
           `Nº de operación: ${paymentId}\nMonto: ${monto}\nComprador: ${email}\n\n` +
           "Ese pago no emitió licencia. El cliente queda sin ese mes de soporte pago.");
-      } else {
       } else if (clave && !esServicio(plan) && permitirMail(paymentId)) {
         await enviarUno(clave, AVISOS_AL_DUENO,
           `MV Kobra AI · ${data.status} — revisar licencia del pago ${paymentId}`,
@@ -236,10 +232,6 @@ module.exports = async (req, res) => {
     // Soporte mensual y otros servicios: se cobran, no se licencian. Antes
     // de mirar el secreto, porque no hace falta firmar nada.
     if (esServicio(plan)) {
-      if (!permitirMail(paymentId)) {
-        res.status(200).json({ ok: true, license: false, servicio: plan, repetido: true });
-        return;
-      }
       const r = await avisarServicio(email, plan, paymentId, data.date_approved);
       res.status(200).json({ ok: true, license: false, servicio: plan,
                              hasta: r.hasta, enviado: r.comprador, avisado_dueno: r.dueno });
